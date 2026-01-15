@@ -6,6 +6,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Models\Address;
+use App\Models\Cart;
+use App\Models\Order;
+use App\Models\Team;
+
+
 
 class User extends Authenticatable
 {
@@ -21,6 +27,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -44,5 +51,33 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+        // RELATIONSHIPS
+
+    public function addresses()
+    {
+        return $this->hasMany(Address::class);
+    }
+
+    public function cart()
+    {
+        return $this->hasOne(Cart::class);
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
+        // Owner/Admin → data karyawan
+    public function team()
+    {
+        return $this->hasOne(Team::class);
+    }
+
+    // Admin → order yang dia tangani
+    public function handledOrders()
+    {
+        return $this->hasMany(Order::class, 'admin_id');
     }
 }
