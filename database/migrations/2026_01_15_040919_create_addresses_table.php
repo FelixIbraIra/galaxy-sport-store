@@ -21,6 +21,8 @@ return new class extends Migration
             $table->string('receiver_name');
             $table->string('phone');
             $table->text('address_detail');
+            $table->string('province_id'); // Simpan ID Provinsi dari API
+            $table->string('city_id');     // Simpan ID Kota dari API
             $table->string('city');
             $table->string('postal_code');
 

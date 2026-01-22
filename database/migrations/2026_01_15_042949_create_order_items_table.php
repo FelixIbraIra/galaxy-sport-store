@@ -22,6 +22,7 @@ return new class extends Migration
                 ->constrained()
                 ->cascadeOnDelete();
 
+            $table->integer('weight'); // Snapshot berat per item saat beli
             $table->integer('quantity');
 
             $table->unsignedBigInteger('price');

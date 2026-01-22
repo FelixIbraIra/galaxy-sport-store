@@ -20,6 +20,8 @@ return new class extends Migration
 
             $table->string('size');
             $table->integer('stock')->default(0);
+            // TAMBAHAN BARU (Satuan Gram)
+            $table->integer('weight')->default(1000);
 
             $table->string('sku')->unique();
 

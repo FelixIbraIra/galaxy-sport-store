@@ -35,7 +35,15 @@ class Product extends Model
      */
     public function categories()
     {
-        return $this->belongsToMany(Category::class);
+        return $this->belongsToMany(Category::class,'product_category');
+    }
+    public function index()
+    {
+        $products = Product::with(['variants', 'categories'])
+            ->where('is_active', true)
+            ->get();
+
+        return view('products.index', compact('products'));
     }
 
     /**

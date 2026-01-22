@@ -19,6 +19,9 @@ return new class extends Migration
                 ->cascadeOnDelete();
 
             $table->text('address_snapshot');
+            // TAMBAHAN
+            $table->unsignedBigInteger('shipping_cost'); // Biaya ongkir
+            $table->unsignedBigInteger('subtotal');      // Total harga barang saja
 
             $table->unsignedBigInteger('total_amount');
 
