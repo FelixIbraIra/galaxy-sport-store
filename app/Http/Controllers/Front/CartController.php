@@ -3,24 +3,79 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Cart;
 use App\Models\CartItem;
-use App\Models\ProductVariant;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 
 class CartController extends Controller
 {
-    // Menampilkan isi keranjang
+    // 1. Method Menambah ke Keranjang (Hanya satu method ini saja)
+    public function add(Request $request, $productId)
+    {
+        // PERBAIKAN 1: Sesuaikan nama validasi dengan input 'name' di View
+        $request->validate([
+            'product_variant_id' => 'required|exists:product_variants,id',
+            'quantity'           => 'required|integer|min:1',
+        ]);
+
+        // PERBAIKAN 2: Panggil menggunakan nama yang benar
+        $variant = ProductVariant::findOrFail($request->product_variant_id);
+        
+        // Security Check: Pastikan varian milik produk yang sedang dibuka
+        if($variant->product_id != $productId) {
+            abort(404);
+        }
+
+        // Cek Stok Awal
+        if ($variant->stock < $request->quantity) {
+            return back()->with('error', 'Stok tidak mencukupi!');
+        }
+
+        // Logic Hybrid Cart (User / Guest)
+        $user = Auth::user();
+        
+        if ($user) {
+            $cart = Cart::firstOrCreate(['user_id' => $user->id]);
+        } else {
+            $sessionId = Session::getId();
+            $cart = Cart::firstOrCreate(['session_id' => $sessionId]);
+        }
+
+        // Masukkan Item ke Cart
+        $cartItem = CartItem::where('cart_id', $cart->id)
+                            ->where('product_variant_id', $variant->id)
+                            ->first();
+
+        if ($cartItem) {
+            // Update Quantity
+            if ($variant->stock < ($cartItem->quantity + $request->quantity)) {
+                 return back()->with('error', 'Stok total melebihi batas tersedia!');
+            }
+            $cartItem->increment('quantity', $request->quantity);
+        } else {
+            // Create New Item
+            CartItem::create([
+                'cart_id'            => $cart->id,
+                'product_variant_id' => $variant->id,
+                'quantity'           => $request->quantity,
+                'price'              => $variant->product->base_price // Snapshot Price
+            ]);
+        }
+
+        return redirect()->route('cart.index')->with('success', 'Produk berhasil masuk keranjang!');
+    }
+
+    // 2. Menampilkan Halaman Keranjang
     public function index()
     {
         $cart = $this->getCart();
         
-        // PERBAIKAN: Gunakan collect() alih-alih []
         $cartItems = $cart ? $cart->items()->with(['productVariant.product'])->get() : collect();
         
-        // Gunakan $item->price (karena kita sudah simpan snapshot harga saat store)
         $total = $cartItems->sum(function($item) {
             return $item->quantity * $item->price;
         });
@@ -28,104 +83,41 @@ class CartController extends Controller
         return view('front.cart', compact('cartItems', 'total'));
     }
 
-    // Logic Add to Cart
-    public function store(Request $request)
-    {
-        // Validasi input
-        $request->validate([
-            'product_variant_id' => 'required|exists:product_variants,id',
-            'quantity' => 'required|integer|min:1'
-        ]);
-
-        // 1. Cek Stok Dulu!
-        $variant = ProductVariant::find($request->product_variant_id);
-        if ($variant->stock < $request->quantity) {
-            return back()->with('error', 'Stok tidak mencukupi!');
-        }
-
-        // 2. Ambil atau Buat Cart
-        $cart = $this->getCart(true); // true = create if not exists
-
-        // 3. Cek apakah barang ini sudah ada di cart?
-        $existingItem = $cart->items()->where('product_variant_id', $request->product_variant_id)->first();
-
-        if ($existingItem) {
-            // Update quantity
-            // Cek lagi stok total
-            if ($variant->stock < ($existingItem->quantity + $request->quantity)) {
-                 return back()->with('error', 'Stok total melebihi batas yang tersedia!');
-            }
-            $existingItem->increment('quantity', $request->quantity);
-        } else {
-            // Buat item baru
-            // HARGA SNAPSHOT: Disini kita ambil harga SAAT INI dari produk
-            // Namun, di ERD kamu, price ada di cart_items. 
-            // Opsional: simpan harga sekarang, atau biarkan dinamis sampai checkout.
-            // Sesuai prompt "Harga di cart_items adalah SNAPSHOT", kita simpan:
-            
-            $cart->items()->create([
-                'product_variant_id' => $variant->id,
-                'quantity' => $request->quantity,
-                'price' => $variant->product->base_price // Ambil dari relasi product
-            ]);
-        }
-
-        return redirect()->route('cart.index')->with('success', 'Produk masuk keranjang!');
-    }
-
-    // Helper function untuk mendapatkan Cart aktif (User atau Guest)
-    private function getCart($create = false)
+    // 3. Helper Function
+    private function getCart()
     {
         $user = Auth::user();
         
         if ($user) {
-            // A. Jika User Login
-            $cart = Cart::where('user_id', $user->id)->first();
-            
-            if (!$cart && $create) {
-                $cart = Cart::create([
-                    'user_id' => $user->id,
-                    'is_active' => true
-                ]);
-            }
+            return Cart::where('user_id', $user->id)->first();
         } else {
-            // B. Jika Guest (Pakai Session ID)
             $sessionId = Session::getId();
-            $cart = Cart::where('session_id', $sessionId)->whereNull('user_id')->first();
-            
-            if (!$cart && $create) {
-                $cart = Cart::create([
-                    'session_id' => $sessionId,
-                    'is_active' => true
-                ]);
-            }
+            return Cart::where('session_id', $sessionId)->whereNull('user_id')->first();
         }
-
-        return $cart;
     }
+
+    // 4. Update Quantity
     public function update(Request $request, $id)
     {
-        // 1. Validasi input
         $request->validate([
             'quantity' => 'required|integer|min:1'
         ]);
 
-        // 2. Cari item di keranjang
         $cartItem = CartItem::with('productVariant')->findOrFail($id);
 
-        // 3. CEK STOK: Penting! Jangan sampai user beli melebihi stok variant
         if ($request->quantity > $cartItem->productVariant->stock) {
             return back()->with('error', 'Stok hanya tersedia ' . $cartItem->productVariant->stock . ' item.');
         }
 
-        // 4. Update quantity
         $cartItem->update([
             'quantity' => $request->quantity
         ]);
 
         return back()->with('success', 'Keranjang berhasil diperbarui.');
     }
-    public function destroy($id)
+
+    // 5. Hapus Item
+    public function remove($id) // Sesuaikan nama dengan route 'remove'
     {
         $cartItem = CartItem::findOrFail($id);
         $cartItem->delete();

@@ -28,7 +28,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('cart.index', absolute: false));
+        return redirect()->intended(route('checkout.index', absolute: false));
     }
 
     /**

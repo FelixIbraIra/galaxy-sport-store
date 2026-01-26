@@ -17,6 +17,8 @@ class Address extends Model
         'phone',
         'address_detail',
         'city',
+        'city_id',
+        'province_id',
         'postal_code',
         'is_default',
     ];

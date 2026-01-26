@@ -14,6 +14,8 @@ class OrderItem extends Model
         'product_variant_id',
         'quantity',
         'price',
+        'product_name',
+        'weight',
     ];
 
     // ==================

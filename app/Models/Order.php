@@ -12,6 +12,8 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'address_snapshot',
+        'shipping_cost',
+        'subtotal',
         'total_amount',
         'status',
     ];
