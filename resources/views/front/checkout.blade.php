@@ -1,30 +1,66 @@
 @extends('layouts.front')
+@section('title', 'Checkout')
+
 @section('content')
-<div class="container mx-auto px-4 py-8">
-    <h1 class="text-3xl font-bold mb-8">Checkout</h1>
+<div class="container mx-auto px-4 py-8 min-h-screen">
+    
+    {{-- Breadcrumb --}}
+    {{-- <nav class="text-xs mb-6 text-gray-500">
+        <a href="{{ route('cart.index') }}" class="hover:text-galaxy-gold">Cart</a> / 
+        <span class="text-galaxy-black font-bold">Checkout</span>
+    </nav> --}}
+
+    <h1 class="font-serif text-3xl md:text-4xl font-bold mb-8 text-galaxy-black">Checkout</h1>
 
     <form action="{{ route('checkout.store') }}" method="POST">
         @csrf
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
             
-            <div class="md:col-span-2">
-                <div class="bg-white p-6 rounded-lg shadow-md mb-6">
-                    <h2 class="text-xl font-semibold mb-4">Pilih Alamat Pengiriman</h2>
-                    
+            {{-- KOLOM KIRI: ALAMAT & PENGIRIMAN (2/3 Layar) --}}
+            <div class="lg:col-span-2 space-y-8">
+                
+                {{-- SECTION 1: Shipping Address --}}
+                <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="font-serif text-xl font-bold text-galaxy-black">Shipping Information</h2>
+                        <a href="{{ route('address.create') }}" class="text-sm font-bold text-galaxy-gold hover:underline">+ New Address</a>
+                    </div>
+
                     @if($addresses->isEmpty())
-                        <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4" role="alert">
-                            <p>Kamu belum punya alamat. <a href="{{ route('address.create') }}" class="font-bold underline">Tambah Alamat Baru</a></p>
+                        {{-- Empty State Alamat --}}
+                        <div class="text-center py-8 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50">
+                            <p class="text-gray-500 mb-4">Kamu belum memiliki alamat pengiriman.</p>
+                            <a href="{{ route('address.create') }}" class="inline-block bg-galaxy-black text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-galaxy-gold hover:text-black transition">
+                                Tambah Alamat Sekarang
+                            </a>
                         </div>
                     @else
-                        <div class="space-y-4">
+                        {{-- Grid Pilihan Alamat (Card Style) --}}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             @foreach($addresses as $address)
-                                <label class="block border rounded-lg p-4 cursor-pointer hover:bg-gray-50 transition">
-                                    <div class="flex items-start">
-                                        <input type="radio" name="address_id" value="{{ $address->id }}" class="mt-1 mr-3" {{ $address->is_default ? 'checked' : '' }} required>
-                                        <div>
-                                            <span class="font-bold">{{ $address->receiver_name }}</span> 
-                                            <span class="text-gray-500 text-sm">({{ $address->phone }})</span>
-                                            <p class="text-gray-600 mt-1">{{ $address->address_detail }}, {{ $address->city }}, {{ $address->postal_code }}</p>
+                                <label class="relative cursor-pointer group">
+                                    {{-- Radio Button Tersembunyi --}}
+                                    <input type="radio" name="address_id" value="{{ $address->id }}" 
+                                           class="peer sr-only" 
+                                           {{ $address->is_default ? 'checked' : '' }} required>
+                                    
+                                    {{-- Tampilan Kartu --}}
+                                    <div class="h-full p-5 rounded-xl border-2 border-gray-200 transition-all duration-200 
+                                                hover:border-gray-400 
+                                                peer-checked:border-galaxy-black peer-checked:bg-gray-50 peer-checked:shadow-md">
+                                        
+                                        {{-- Ikon Centang (Muncul jika dipilih) --}}
+                                        <div class="absolute top-4 right-4 opacity-0 peer-checked:opacity-100 text-galaxy-black transition">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
+                                        </div>
+
+                                        <p class="font-bold text-lg text-galaxy-black mb-1">{{ $address->receiver_name }}</p>
+                                        <p class="text-sm text-gray-500 mb-3">{{ $address->phone }}</p>
+                                        
+                                        <div class="text-xs text-gray-600 leading-relaxed border-t border-gray-200 pt-3 mt-auto">
+                                            {{ $address->address_detail }}<br>
+                                            {{ $address->city }}, {{ $address->postal_code }}
                                         </div>
                                     </div>
                                 </label>
@@ -32,40 +68,90 @@
                         </div>
                     @endif
                 </div>
+
+                {{-- SECTION 2: Delivery Method (Statis Dulu) --}}
+                <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+                    <h2 class="font-serif text-xl font-bold text-galaxy-black mb-4">Delivery Method</h2>
+                    
+                    <label class="flex items-center justify-between p-4 border border-galaxy-black bg-gray-50 rounded-xl cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <div class="w-5 h-5 rounded-full border-[6px] border-galaxy-black"></div>
+                            <div>
+                                <p class="font-bold text-galaxy-black">Standard Delivery</p>
+                                <p class="text-xs text-gray-500">Estimasi 3-5 Hari Kerja</p>
+                            </div>
+                        </div>
+                        <span class="font-bold text-green-600">GRATIS (Promo)</span>
+                    </label>
+                </div>
+
             </div>
 
-            <div class="md:col-span-1">
-                <div class="bg-white p-6 rounded-lg shadow-md sticky top-4">
-                    <h2 class="text-xl font-semibold mb-4">Ringkasan Pesanan</h2>
+            {{-- KOLOM KANAN: ORDER SUMMARY (Sticky 1/3 Layar) --}}
+            <div class="lg:col-span-1">
+                <div class="bg-white border border-gray-200 p-6 rounded-2xl shadow-lg sticky top-24">
+                    <h2 class="font-serif text-xl font-bold mb-6 text-galaxy-black">Order Summary</h2>
                     
-                    <div class="space-y-4 mb-6">
+                    {{-- List Item Kecil --}}
+                    <div class="space-y-4 mb-6 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                         @foreach($cart->items as $item)
-                            <div class="flex justify-between items-center text-sm">
-                                <div>
-                                    <p class="font-medium">{{ $item->productVariant->product->name }}</p>
-                                    <p class="text-gray-500">Size: {{ $item->productVariant->size }} x {{ $item->quantity }}</p>
+                            <div class="flex gap-4 items-start">
+                                <div class="w-14 h-14 bg-gray-100 rounded-md overflow-hidden shrink-0">
+                                    <img src="{{ asset('storage/' . $item->productVariant->product->thumbnail) }}" class="w-full h-full object-cover">
                                 </div>
-                                <p>Rp {{ number_format($item->price * $item->quantity) }}</p>
+                                <div class="text-sm flex-1">
+                                    <p class="font-bold text-galaxy-black line-clamp-1">{{ $item->productVariant->product->name }}</p>
+                                    <p class="text-gray-500 text-xs mb-1">Size: {{ $item->productVariant->size }} x {{ $item->quantity }}</p>
+                                    <p class="font-semibold">Rp {{ number_format($item->price * $item->quantity) }}</p>
+                                </div>
                             </div>
                         @endforeach
                     </div>
 
-                    <hr class="my-4">
+                    <div class="border-t border-gray-200 my-4"></div>
 
-                    <div class="flex justify-between font-bold text-lg mb-6">
-                        <span>Total Bayar</span>
-                        <span class="text-blue-600">Rp {{ number_format($cart->items->sum(fn($i) => $i->price * $i->quantity)) }}</span>
+                    {{-- Perhitungan Harga --}}
+                    @php
+                        $subtotal = $cart->items->sum(fn($i) => $i->price * $i->quantity);
+                        $shipping = 0; // Hardcode Gratis Ongkir
+                        $grandTotal = $subtotal + $shipping;
+                    @endphp
+
+                    <div class="space-y-2 mb-6 text-sm">
+                        <div class="flex justify-between text-gray-600">
+                            <span>Subtotal</span>
+                            <span>Rp {{ number_format($subtotal) }}</span>
+                        </div>
+                        <div class="flex justify-between text-green-600 font-semibold">
+                            <span>Shipping Cost</span>
+                            <span>Rp 0 (Free)</span>
+                        </div>
                     </div>
 
-                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-lg">
-                        KONFIRMASI PESANAN
-                    </button>
-                    
-                    <p class="text-xs text-gray-500 mt-4 text-center">
-                        Dengan menekan tombol, kamu setuju dengan syarat & ketentuan Galaxy Sport Store.
+                    <div class="border-t border-dashed border-gray-300 pt-4 mb-8">
+                        <div class="flex justify-between items-end">
+                            <span class="font-bold text-lg text-galaxy-black">Total Amount</span>
+                            <span class="font-bold text-2xl text-galaxy-gold">Rp {{ number_format($grandTotal) }}</span>
+                        </div>
+                    </div>
+
+                    {{-- TOMBOL BAYAR --}}
+                    @if($addresses->isEmpty())
+                        <button type="button" disabled class="w-full bg-gray-300 text-gray-500 py-4 rounded-full font-bold cursor-not-allowed">
+                            Add Address First
+                        </button>
+                    @else
+                        <button type="submit" class="w-full bg-galaxy-black text-white py-4 rounded-full font-bold text-lg hover:bg-galaxy-gold hover:text-black transition duration-300 shadow-lg transform hover:-translate-y-1">
+                            PAY NOW 🔒
+                        </button>
+                    @endif
+
+                    <p class="text-xs text-gray-400 mt-4 text-center">
+                        Secure Payment by Midtrans. Encrypted & Safe.
                     </p>
                 </div>
             </div>
+
         </div>
     </form>
 </div>

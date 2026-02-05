@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Filament\Admin\Resources;
+
+use App\Filament\Admin\Resources\ProductVariantResource\Pages;
+use App\Models\ProductVariant;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth; // <--- Import Auth
+
+class ProductVariantResource extends Resource
+{
+    protected static ?string $model = ProductVariant::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-cube'; 
+    protected static ?string $navigationLabel = 'Cek Stok';
+    protected static ?string $modelLabel = 'Stok Barang';
+    protected static ?string $navigationGroup = 'Gudang';
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\TextInput::make('product.name')
+                    ->label('Nama Produk')
+                    ->disabled(),
+
+                Forms\Components\TextInput::make('size')
+                    ->label('Ukuran')
+                    ->disabled(),
+                
+                Forms\Components\TextInput::make('stock')
+                    ->label('Stok Fisik')
+                    ->numeric()
+                    ->required(),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('product.name')
+                    ->label('Produk')
+                    ->searchable()
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('size')
+                    ->label('Size')
+                    ->sortable(),
+
+                Tables\Columns\TextColumn::make('stock')
+                    ->label('Sisa Stok')
+                    ->sortable()
+                    ->badge()
+                    ->color(fn (string $state): string => match (true) {
+                        $state <= 5 => 'danger',
+                        $state <= 10 => 'warning',
+                        default => 'success',
+                    }),
+            ])
+            ->defaultSort('stock', 'asc')
+            ->filters([
+                Tables\Filters\Filter::make('low_stock')
+                    ->label('⚠️ Stok Kritis (<= 5)')
+                    ->query(fn (Builder $query) => $query->where('stock', '<=', 5)),
+            ])
+            ->actions([
+                // 🔥 LOGIKA KUNCI: Sembunyikan tombol Edit kalau user = admin
+                Tables\Actions\EditAction::make()
+                    ->label('Update Stok')
+                    ->hidden(fn () => Auth::user()->role === 'admin'),
+            ])
+            ->bulkActions([]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListProductVariants::route('/'),
+            'edit' => Pages\EditProductVariant::route('/{record}/edit'),
+        ];
+    }
+    
+    public static function canViewAny(): bool
+    {
+        return in_array(Auth::user()->role, ['admin', 'owner', 'stock']);
+    }
+}

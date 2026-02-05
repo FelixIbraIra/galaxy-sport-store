@@ -5,10 +5,11 @@ namespace App\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Support\Facades\Auth;
+use Midtrans\Config;
+use Midtrans\Snap;
 
 class OrderController extends Controller
 {
-    // 1. Menampilkan Daftar Pesanan Saya (History)
     public function index()
     {
         $orders = Order::where('user_id', Auth::id())
@@ -18,15 +19,50 @@ class OrderController extends Controller
         return view('front.orders.index', compact('orders'));
     }
 
-    // 2. Menampilkan Detail Pesanan (Invoice & Tempat Bayar)
     public function show($id)
     {
-        // Cari order milik user yang sedang login
+        // 1. Ambil Order
         $order = Order::where('user_id', Auth::id())
             ->where('id', $id)
-            ->with('items.productVariant.product') // Load relasi item & produk
+            ->with('items.productVariant.product')
             ->firstOrFail();
+            // dd(config('midtrans.server_key'));
 
-        return view('front.orders.show', compact('order'));
+        // 2. Konfigurasi Midtrans (Ambil dari file config yang sudah kita buat)
+        Config::$serverKey = config('midtrans.server_key');
+        Config::$isProduction = config('midtrans.is_production');
+        Config::$isSanitized = config('midtrans.is_sanitized');
+        Config::$is3ds = config('midtrans.is_3ds');
+
+        // 3. Siapkan Snap Token (Hanya jika status masih 'pending')
+        $snapToken = null;
+        if ($order->status == 'pending') {
+            // Buat array parameter untuk dikirim ke Midtrans
+            $params = [
+                'transaction_details' => [
+                    // PERBAIKAN: Gunakan satu 'order_id' saja. 
+                    // Kita gabungkan 'TRX' + ID + Time agar unik dan tidak ditolak Sandbox.
+                    'order_id' => 'TRX-' . $order->id . '-' . time(), 
+                    
+                    'gross_amount' => (int) $order->total_amount, 
+                ],
+                'customer_details' => [
+                    'first_name' => Auth::user()->name,
+                    'email' => Auth::user()->email,
+                ],
+            ];
+
+            try {
+                // Minta Snap Token ke Midtrans
+                $snapToken = Snap::getSnapToken($params);
+            } catch (\Exception $e) {
+                // Jika error (misal koneksi putus), biarkan token null
+                $snapToken = null;
+                // dd($e->getMessage()); 
+            }
+        }
+
+        // 4. Kirim Snap Token ke View
+        return view('front.orders.show', compact('order', 'snapToken'));
     }
 }

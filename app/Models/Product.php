@@ -35,7 +35,7 @@ class Product extends Model
      */
     public function categories()
     {
-        return $this->belongsToMany(Category::class,'product_category');
+        return $this->belongsToMany(Category::class, 'product_category', 'product_id', 'category_id');
     }
     public function index()
     {
@@ -49,8 +49,13 @@ class Product extends Model
     /**
      * Product punya banyak gambar
      */
-    // public function images()
-    // {
-    //     return $this->hasMany(ProductImage::class);
-    // }
+    public function images()
+    {
+        return $this->hasMany(ProductImage::class);
+    }
+
+    public function getThumbnailAttribute()
+    {
+        return $this->images()->first()?->image_path;
+    }
 }

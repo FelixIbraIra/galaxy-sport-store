@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\Cart;
+use App\Models\Order;
+use App\Observers\OrderObserver;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Session;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Authenticated::class, function ($event) {
             $this->mergeCartAfterLogin($event->user);
         });
+        Order::observe(OrderObserver::class);
     }
 
     /**

@@ -15,13 +15,23 @@ use App\Models\Address;
 
 class CheckoutController extends Controller
 {
-    public function index()
+public function index()
     {
         $user = Auth::user();
-        // Pastikan user punya keranjang yang aktif
+
+        // UBAH DARI ->firstOrFail() MENJADI ->first(), agar tidak langsung 404
+        // Cek apakah user punya keranjang
         $cart = Cart::with('items.productVariant.product')
                     ->where('user_id', $user->id)
-                    ->firstOrFail();
+                    ->first();
+
+        // LOGIKA PENYELAMAT:
+        // Jika keranjang tidak ditemukan (null) ATAU itemnya kosong...
+        if (!$cart || $cart->items->isEmpty()) {
+            // ...Tendang balik ke halaman Home dengan pesan error
+            return redirect()->route('home');
+            // ->with('error', 'Keranjangmu masih kosong. Yuk belanja dulu!');
+        }
 
         // Ambil daftar alamat user
         $addresses = $user->addresses; 
@@ -93,7 +103,7 @@ class CheckoutController extends Controller
             DB::commit();
 
             // Redirect ke halaman pembayaran atau detail order
-            return redirect()->route('home')->with('success', 'Order berhasil dibuat! Silakan lakukan pembayaran.');
+            return redirect()->route('orders.show', $order->id)->with('success', 'Order berhasil dibuat! Silakan lakukan pembayaran.');
 
         } catch (\Exception $e) {
             DB::rollBack();

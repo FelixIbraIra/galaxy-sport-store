@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Cart; 
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -43,8 +45,20 @@ class RegisteredUserController extends Controller
 
         event(new Registered($user));
 
+        // Cari keranjang milik Session ini (Guest)
+        $guestCart = Cart::where('session_id', Session::getId())->first();
+
+        // Jika ada keranjang tamu,"akuisisi" jadi milik User Baru
+        if ($guestCart) {
+            $guestCart->update([
+                'user_id' => $user->id,
+                'session_id' => null, // Opsional: Kosongkan session_id agar rapi
+            ]);
+        }
+
         Auth::login($user);
 
+        // Redirect ke Checkout
         return redirect(route('checkout.index', absolute: false));
     }
 }

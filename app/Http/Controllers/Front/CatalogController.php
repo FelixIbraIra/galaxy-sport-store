@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Banner;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
@@ -18,8 +19,10 @@ class CatalogController extends Controller
             ->where('is_active', true)
             ->latest()
             ->paginate(12);
+        $categories = Category::all();
 
-        return view('front.home', compact('products'));
+        $banner = Banner::where('is_active', true)->latest()->get();
+        return view('front.home', compact('products','categories', 'banner'));
     }
 
     // 2. Menampilkan Produk per Kategori (Hierarki)

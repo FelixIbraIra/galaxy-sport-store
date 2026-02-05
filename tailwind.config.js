@@ -12,8 +12,19 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Poppins', ...defaultTheme.fontFamily.sans],
+                serif: ['Playfair Display', ...defaultTheme.fontFamily.serif], // Untuk Judul Besar
             },
+            colors: {
+                // Palet Warna sesuai Desain Figma (Galaxy Sport)
+                galaxy: {
+                    black: '#0D0D0D',   // Hitam pekat
+                    dark: '#1A1A1A',    // Hitam agak terang (untuk card)
+                    gold: '#FFD700',    // Emas terang (tombol)
+                    bronze: '#C5A059',  // Emas gelap (teks/border)
+                    gray: '#F3F4F6',    // Abu-abu background
+                }
+            }
         },
     },
 

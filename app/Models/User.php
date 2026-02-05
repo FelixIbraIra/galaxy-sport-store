@@ -3,6 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Filament\Panel;
+use Filament\Models\Contracts\FilamentUser;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -13,7 +15,7 @@ use App\Models\Team;
 
 
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -51,6 +53,15 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+    // --- LOGIKA SATPAM FILAMENT ---
+    public function canAccessPanel(Panel $panel): bool
+    {
+        // Cek Role user saat ini
+        // Jika role-nya 'admin', 'owner', atau 'stock', BOLEH masuk (return true)
+        // Jika role-nya 'buyer', DILARANG masuk (return false)
+        
+        return in_array($this->role, ['admin', 'owner', 'stock']);
     }
         // RELATIONSHIPS
 
