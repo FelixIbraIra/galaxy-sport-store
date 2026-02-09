@@ -5,10 +5,10 @@
 <div class="container mx-auto px-4 py-8 min-h-screen">
     
     {{-- Breadcrumb --}}
-    {{-- <nav class="text-xs mb-6 text-gray-500">
+    <nav class="text-xs mb-6 text-gray-500">
         <a href="{{ route('cart.index') }}" class="hover:text-galaxy-gold">Cart</a> / 
         <span class="text-galaxy-black font-bold">Checkout</span>
-    </nav> --}}
+    </nav>
 
     <h1 class="font-serif text-3xl md:text-4xl font-bold mb-8 text-galaxy-black">Checkout</h1>
 

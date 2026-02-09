@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\ProductVariantResource\Pages;
 use App\Models\ProductVariant;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -25,15 +26,15 @@ class ProductVariantResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('product.name')
+                TextInput::make('product.name')
                     ->label('Nama Produk')
                     ->disabled(),
 
-                Forms\Components\TextInput::make('size')
+                TextInput::make('size')
                     ->label('Ukuran')
                     ->disabled(),
                 
-                Forms\Components\TextInput::make('stock')
+                TextInput::make('stock')
                     ->label('Stok Fisik')
                     ->numeric()
                     ->required(),
@@ -88,6 +89,8 @@ class ProductVariantResource extends Resource
     
     public static function canViewAny(): bool
     {
-        return in_array(Auth::user()->role, ['admin', 'owner', 'stock']);
+        $user = Auth::user();
+
+        return $user && in_array(Auth::user()->role, ['admin', 'owner', 'stock']);
     }
 }

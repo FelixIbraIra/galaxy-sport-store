@@ -4,7 +4,6 @@ namespace App\Observers;
 
 use App\Models\Order;
 use App\Models\ProductVariant;
-
 class OrderObserver
 {
     /**
@@ -22,18 +21,18 @@ class OrderObserver
     {
         // LOGIKA RESTOCK (Pengembalian Stok)
         // Kita cek jika status berubah dari APAPUN menjadi 'cancelled'
-        if ($order->isDirty('status') && $order->status === 'cancelled') {
+        // if ($order->isDirty('status') && $order->status === 'cancelled') {
             
-            // Kita kembalikan stok untuk setiap item dalam order tersebut
-            foreach ($order->items as $item) {
-                $variant = ProductVariant::find($item->product_variant_id);
+        //     // Kita kembalikan stok untuk setiap item dalam order tersebut
+        //     foreach ($order->items as $item) {
+        //         $variant = ProductVariant::find($item->product_variant_id);
                 
-                if ($variant) {
-                    // Gunakan increment untuk menambah stok kembali
-                    $variant->increment('stock', $item->quantity);
-                }
-            }
-        }
+        //         if ($variant) {
+        //             // Gunakan increment untuk menambah stok kembali
+        //             $variant->increment('stock', $item->quantity);
+        //         }
+        //     }
+        // }
     }
 
     /**

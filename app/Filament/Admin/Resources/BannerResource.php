@@ -108,6 +108,8 @@ class BannerResource extends Resource
     // Hanya Admin dan Owner yang boleh atur Banner
     public static function canViewAny(): bool
     {
-        return in_array(Auth::user()->role, ['admin', 'owner']);
+        $user = Auth::user();
+
+        return $user && in_array(Auth::user()->role, ['admin', 'owner']);
     }
 }

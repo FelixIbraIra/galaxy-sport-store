@@ -6,7 +6,7 @@
 <div class="container mx-auto px-4 min-h-screen">
     
     {{-- Header --}}
-    {{-- <div class="flex flex-col md:flex-row justify-between items-center mb-8 mt-[80px]">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-8 mt-2">
         <div>
             <nav class="text-xs mb-2 text-gray-500">
                 <a href="/" class="hover:text-galaxy-gold">Home</a> / 
@@ -14,7 +14,7 @@
             </nav>
             <h1 class="font-serif text-3xl font-bold text-galaxy-black">My Orders</h1>
         </div>
-    </div> --}}
+    </div>
 
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         @if($orders->count() > 0)

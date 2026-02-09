@@ -40,15 +40,18 @@ class OrderController extends Controller
             // Buat array parameter untuk dikirim ke Midtrans
             $params = [
                 'transaction_details' => [
-                    // PERBAIKAN: Gunakan satu 'order_id' saja. 
-                    // Kita gabungkan 'TRX' + ID + Time agar unik dan tidak ditolak Sandbox.
-                    'order_id' => 'TRX-' . $order->id . '-' . time(), 
-                    
-                    'gross_amount' => (int) $order->total_amount, 
+                    'order_id' => 'TRX-' . $order->id . '-' . time(), // ID Unik
+                    'gross_amount' => (int) $order->total_amount,
                 ],
                 'customer_details' => [
                     'first_name' => Auth::user()->name,
                     'email' => Auth::user()->email,
+                ],
+                // 👇 TAMBAHAN PENTING (Batas Waktu 60 Menit)
+                'expiry' => [
+                    'start_time' => date('Y-m-d H:i:s O'), 
+                    'unit' => 'minutes', 
+                    'duration' => 1  
                 ],
             ];
 

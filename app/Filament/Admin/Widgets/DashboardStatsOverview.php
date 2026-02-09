@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Filament\Widgets;
+namespace App\Filament\Admin\Widgets;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -46,7 +47,7 @@ class DashboardStatsOverview extends BaseWidget
                     ->description('SKU aktif di sistem')
                     ->descriptionIcon('heroicon-m-cube'),
 
-                Stat::make('Stok Menipis (<5)', Product::where('stock', '<=', 5)->count())
+                Stat::make('Stok Menipis (<5)', ProductVariant::where('stock', '<=', 5)->count())
                     ->description('Segera restock!')
                     ->descriptionIcon('heroicon-m-exclamation-triangle')
                     ->color('danger'), // Merah biar panik dikit hehe
@@ -70,9 +71,13 @@ class DashboardStatsOverview extends BaseWidget
                     ->descriptionIcon('heroicon-m-truck')
                     ->color('danger'), // Merah biar admin gercep
                 
-                Stat::make('Sedang Dikirim', Order::where('status', 'shipped')->count())
+                Stat::make('Sedang Dikirim', Order::where('status', 'on_delivery')->count())
                     ->description('Dalam perjalanan kurir')
                     ->color('success'),
+
+                Stat::make('Cancelled', Order::where('status', 'cancelled')->count())
+                    ->description('Pesanan dibatalkan')
+                    ->color('danger'),
             ];
         }
 

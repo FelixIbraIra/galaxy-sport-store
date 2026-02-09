@@ -5,10 +5,10 @@
 <div class="container mx-auto px-4  min-h-screen">
     
     {{-- Breadcrumb --}}
-    {{-- <nav class="text-xs mb-6 text-gray-500 mt-[80px]">
+    <nav class="text-xs mb-6 text-gray-500 mt-2">
         <a href="{{ route('front.orders.index') }}" class="hover:text-galaxy-gold">My Orders</a> / 
         <span class="text-galaxy-black font-bold">Order #{{ $order->id }}</span>
-    </nav> --}}
+    </nav>
 
     {{-- Layout Split View (3 Kolom: 2 Kiri, 1 Kanan) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
