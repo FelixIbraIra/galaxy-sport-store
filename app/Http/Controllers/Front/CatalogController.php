@@ -18,7 +18,7 @@ class CatalogController extends Controller
         $products = Product::with('categories')
             ->where('is_active', true)
             ->latest()
-            ->paginate(12);
+            ->paginate(5);
         $categories = Category::all();
 
         $banner = Banner::where('is_active', true)->latest()->get();

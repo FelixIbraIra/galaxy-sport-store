@@ -4,6 +4,8 @@ namespace App\Filament\Admin\Resources;
 
 use App\Filament\Admin\Resources\BannerResource\Pages;
 use App\Models\Banner;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -17,20 +19,20 @@ class BannerResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-photo'; // Ikon Foto
     protected static ?string $navigationLabel = 'Promo Banner';
-    protected static ?string $navigationGroup = 'Content'; // Grup Menu Baru
+    // protected static ?string $navigationGroup = 'Content'; // Grup Menu Baru
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\Section::make('Banner Details')
+                Section::make('Banner Details')
                     ->schema([
-                        Forms\Components\TextInput::make('title')
+                        TextInput::make('title')
                             ->required()
                             ->maxLength(255)
                             ->label('Judul Promo'),
 
-                        Forms\Components\TextInput::make('subtitle')
+                        TextInput::make('subtitle')
                             ->label('Sub Judul (Opsional)')
                             ->maxLength(255),
 
@@ -110,6 +112,6 @@ class BannerResource extends Resource
     {
         $user = Auth::user();
 
-        return $user && in_array(Auth::user()->role, ['admin', 'owner']);
+        return $user && in_array(Auth::user()->role, ['owner', 'admin']);
     }
 }

@@ -9,7 +9,6 @@ class Banner extends Model
 {
     use HasFactory;
 
-    // 🔥 INI SOLUSINYA: Daftarkan semua kolom yang boleh diisi
     protected $fillable = [
         'title',
         'subtitle',

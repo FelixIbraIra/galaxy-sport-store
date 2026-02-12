@@ -142,7 +142,7 @@
                         </button>
                     @else
                         <button type="submit" class="w-full bg-galaxy-black text-white py-4 rounded-full font-bold text-lg hover:bg-galaxy-gold hover:text-black transition duration-300 shadow-lg transform hover:-translate-y-1">
-                            PAY NOW 🔒
+                            CONFIRM ORDER 🔒
                         </button>
                     @endif
 

@@ -17,27 +17,30 @@ class ProductVariantResource extends Resource
 {
     protected static ?string $model = ProductVariant::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-cube'; 
+    protected static ?string $navigationIcon = 'heroicon-o-cube';
     protected static ?string $navigationLabel = 'Cek Stok';
     protected static ?string $modelLabel = 'Stok Barang';
-    protected static ?string $navigationGroup = 'Gudang';
+    // protected static ?string $navigationGroup = 'Gudang';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                TextInput::make('product.name')
+                TextInput::make('name')
                     ->label('Nama Produk')
-                    ->disabled(),
+                    ->disabled()
+                    ->hidden(fn() => Auth::user()->role === 'admin'),
 
                 TextInput::make('size')
                     ->label('Ukuran')
-                    ->disabled(),
-                
+                    ->disabled()
+                    ->hidden(fn() => Auth::user()->role === 'admin'),
+
                 TextInput::make('stock')
                     ->label('Stok Fisik')
                     ->numeric()
-                    ->required(),
+                    ->required()
+                    ->hidden(fn() => Auth::user()->role === 'admin'),
             ]);
     }
 
@@ -50,6 +53,7 @@ class ProductVariantResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+
                 Tables\Columns\TextColumn::make('size')
                     ->label('Size')
                     ->sortable(),
@@ -58,7 +62,7 @@ class ProductVariantResource extends Resource
                     ->label('Sisa Stok')
                     ->sortable()
                     ->badge()
-                    ->color(fn (string $state): string => match (true) {
+                    ->color(fn(string $state): string => match (true) {
                         $state <= 5 => 'danger',
                         $state <= 10 => 'warning',
                         default => 'success',
@@ -68,13 +72,13 @@ class ProductVariantResource extends Resource
             ->filters([
                 Tables\Filters\Filter::make('low_stock')
                     ->label('⚠️ Stok Kritis (<= 5)')
-                    ->query(fn (Builder $query) => $query->where('stock', '<=', 5)),
+                    ->query(fn(Builder $query) => $query->where('stock', '<=', 5)),
             ])
             ->actions([
                 // 🔥 LOGIKA KUNCI: Sembunyikan tombol Edit kalau user = admin
                 Tables\Actions\EditAction::make()
                     ->label('Update Stok')
-                    ->hidden(fn () => Auth::user()->role === 'admin'),
+                    ->hidden(fn() => Auth::user()->role === 'admin'),
             ])
             ->bulkActions([]);
     }
@@ -86,11 +90,11 @@ class ProductVariantResource extends Resource
             'edit' => Pages\EditProductVariant::route('/{record}/edit'),
         ];
     }
-    
+
     public static function canViewAny(): bool
     {
         $user = Auth::user();
 
-        return $user && in_array(Auth::user()->role, ['admin', 'owner', 'stock']);
+        return $user && in_array(Auth::user()->role, ['admin', 'stock']);
     }
 }

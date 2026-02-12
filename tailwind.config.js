@@ -23,6 +23,7 @@ export default {
                     gold: '#FFD700',    // Emas terang (tombol)
                     bronze: '#C5A059',  // Emas gelap (teks/border)
                     gray: '#F3F4F6',    // Abu-abu background
+                    white: '#FFFFFF',   // Putih bersih
                 }
             }
         },

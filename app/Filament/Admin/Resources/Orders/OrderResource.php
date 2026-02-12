@@ -12,6 +12,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder; // <--- WAJIB IMPORT INI
+use Illuminate\Support\Facades\Auth; // <--- Import Auth
 
 class OrderResource extends Resource
 {
@@ -33,8 +34,8 @@ class OrderResource extends Resource
 
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
-        return $user && in_array($user->role, ['admin', 'owner']);
+        $user = Auth::user();
+        return $user && in_array($user->role, ['admin']);
     }
 
     public static function form(Form $form): Form

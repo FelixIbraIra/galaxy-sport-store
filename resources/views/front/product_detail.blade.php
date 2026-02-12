@@ -8,10 +8,10 @@
      x-data="{ activeImage: '{{ asset('storage/' . $product->thumbnail) }}' }">
     
     {{-- Breadcrumb (Lebih Kecil & Rapat) --}}
-    {{-- <nav class="text-xs mb-4 text-gray-500">
+    <nav class="text-xs mb-4 text-gray-500">
         <a href="/" class="hover:text-galaxy-gold transition">Home</a> / 
         <span class="text-galaxy-black font-bold">{{ $product->name }}</span>
-    </nav> --}}
+    </nav>
 
     {{-- LAYOUT COMPACT: Grid 12 Kolom --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
@@ -22,13 +22,6 @@
             
             {{-- 1. THUMBNAIL VERTIKAL (Samping Kiri) --}}
             <div class="flex flex-col gap-3 w-20 shrink-0">
-                {{-- Thumbnail Utama
-                <div class="aspect-square rounded-lg overflow-hidden cursor-pointer border transition-all"
-                     :class="activeImage === '{{ asset('storage/' . $product->thumbnail) }}' ? 'border-galaxy-black ring-1 ring-galaxy-black' : 'border-gray-200 hover:border-gray-400'"
-                     @mouseover="activeImage = '{{ asset('storage/' . $product->thumbnail) }}'">
-                    <img src="{{ asset('storage/' . $product->thumbnail) }}" class="w-full h-full object-cover">
-                </div> --}}
-
                 {{-- Loop Gambar Lain --}}
                 @foreach($product->images as $img)
                 <div class="aspect-square rounded-lg overflow-hidden cursor-pointer border transition-all"
@@ -111,7 +104,7 @@
                 {{-- Deskripsi Pendek --}}
                 <div class="mb-6">
                     <h3 class="font-bold text-sm mb-1">Description</h3>
-                    <p class="text-gray-600 text-sm leading-relaxed line-clamp-3">
+                    <p class="text-gray-600 text-sm leading-relaxed line-clamp-10">
                         {{ $product->description ?? 'Deskripsi produk belum tersedia.' }}
                     </p>
                     {{-- <a href="#" class="text-xs font-bold underline mt-1 block">Read More</a> --}}

@@ -57,7 +57,7 @@ public function index()
 
         try {
             // Ambil data alamat lengkap untuk snapshot
-            $address = Address::findOrFail($request->address_id);
+            $address     = Address::findOrFail($request->address_id);
             $fullAddress = "{$address->receiver_name} | {$address->phone} | {$address->address_detail}, {$address->city}, {$address->postal_code}";
 
             // Hitung Subtotal

@@ -3,16 +3,16 @@
 {{-- LOGIC: MAPPING GAMBAR HEADER UTAMA --}}
     @php
         $headerImage = match($category->slug) {
-            'football'   => 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?q=80&w=2000&auto=format&fit=crop', // Bola (Stadium)
-            'futsal'     => 'https://images.genpi.co/resize/1200x675-100/uploads/arsip/normal/2022/06/07/ricardinho-foto-instagramcomricardinho10ofici-hcxp.webp', // Futsal (Indoor)
-            'running'    => 'https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?q=80&w=2000&auto=format&fit=crop', // Lari (Track)
+            'football'   => 'https://i.pinimg.com/736x/40/da/17/40da17a0c6204fa462c43af532a66825.jpg', // Bola (Stadium)
+            'futsal'     => 'https://i.pinimg.com/1200x/63/b1/17/63b117c30358a5ebe1fd98905ae5f9a8.jpg', // Futsal (Indoor)
+            'running'    => 'https://i.pinimg.com/736x/a9/8e/66/a98e66df3f9d931b7704478a5ffd6354.jpg', // Lari (Track)
             'basketball' => 'https://images.unsplash.com/photo-1519861531473-9200262188bf?q=80&w=2000&auto=format&fit=crop', // Basket (Hoop)
             default      => 'https://images.unsplash.com/photo-1536121752905-02ab90945c26?q=80&w=2000&auto=format&fit=crop'  // Default (Abstract)
         };
     @endphp
 
     {{-- 1. HERO HEADER (Dinamis dari variabel $headerImage) --}}
-    <div class="relative w-full h-[350px] flex items-center justify-center bg-fixed bg-cover bg-center"
+    <div class="relative w-full h-[400px] flex items-center justify-center bg-fixed bg-cover bg-center"
          style="background-image: url('{{ $headerImage }}');">
         
         {{-- Overlay Gelap (Supaya tulisan terbaca) --}}
@@ -117,7 +117,8 @@
         {{-- 5. LIST PRODUK (Grid) --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
             @forelse($products as $product)
-                <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition group border border-gray-100">
+            <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition group border border-gray-100">
+                    <a href="{{ route('product.detail', $product->slug) }}">
                     <div class="relative w-full aspect-square bg-gray-100">
                         <img src="{{ asset('storage/' . $product->thumbnail) }}" 
                              alt="{{ $product->name }}" 
@@ -147,6 +148,7 @@
                     <p class="text-gray-400">Coba pilih kategori lain atau reset filter.</p>
                     <button wire:click="selectCategory(null)" class="mt-4 text-yellow-600 font-bold underline">Reset Filter</button>
                 </div>
+            </a>
             @endforelse
         </div>
 

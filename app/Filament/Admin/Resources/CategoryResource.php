@@ -11,6 +11,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class CategoryResource extends Resource
 {
@@ -18,7 +19,7 @@ class CategoryResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-folder'; // Ikon Folder
     protected static ?string $navigationLabel = 'Kategori Produk';
-    protected static ?string $navigationGroup = 'Gudang'; // Kelompokkan menu
+    // protected static ?string $navigationGroup = 'Gudang'; // Kelompokkan menu
 
     public static function form(Form $form): Form
     {
@@ -83,7 +84,7 @@ class CategoryResource extends Resource
     // 🔒 SATPAM ROLE STOCK & OWNER
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
+        $user = Auth::user();
         return $user && in_array($user->role, ['stock', 'owner']);
     }
 }
