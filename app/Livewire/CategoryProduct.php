@@ -11,45 +11,67 @@ class CategoryProduct extends Component
 {
     use WithPagination;
 
-    public $category; // Kategori Utama (misal: Football)
-    public $activeChildId = null; // Filter Sub-Kategori Aktif
+    public $category;        // Kategori Utama Object
+    public $activeChildId = null; // ID untuk Query Database
+    
+    // 1. TAMBAHKAN INI: Variabel penampung Query String URL
+    public $subSlug = null; 
+
+    // 2. TAMBAHKAN INI: Agar Livewire membaca/menulis ke URL browser
+    protected $queryString = [
+        'subSlug' => ['except' => '', 'as' => 'subcategory'] // di URL jadi ?subcategory=...
+    ];
 
     public function mount($category)
     {
         $this->category = $category;
+
+        // 3. LOGIKA PENERJEMAH (Slug URL -> ID Database)
+        if ($this->subSlug) {
+            // Cari anak kategori yang slug-nya sama dengan URL
+            $child = $this->category->children->where('slug', $this->subSlug)->first();
+            
+            if ($child) {
+                $this->activeChildId = $child->id;
+            } else {
+                // Kalau slug ngawur/tidak ketemu, reset.
+                $this->subSlug = null; 
+            }
+        }
     }
 
     public function selectCategory($childId)
     {
-        $this->activeChildId = $childId;
-        $this->resetPage(); // Reset ke halaman 1 saat ganti filter
+        if ($childId) {
+            $this->activeChildId = $childId;
+            
+            // Update URL Slug saat tombol diklik
+            $child = $this->category->children->find($childId);
+            $this->subSlug = $child ? $child->slug : null;
+        } else {
+            // Reset (Klik All Collection)
+            $this->activeChildId = null;
+            $this->subSlug = null;
+        }
+
+        $this->resetPage(); 
     }
 
     public function render()
     {
-        // 1. Ambil semua Anak dari Kategori Utama ini
         $children = $this->category->children;
 
-        // 2. Query Produk (Mulai dari Produk Aktif)
         $products = Product::query()
-            ->with('categories') // <--- INI PENTING BIAR RINGAN
+            ->with('categories') 
             ->where('is_active', true);
-        // --- PERUBAHAN LOGIKA FILTER (MANY-TO-MANY) ---
         
+        // Filter Logic (Sama seperti punyamu)
         if ($this->activeChildId) {
-            // KASUS A: User memilih Sub-Kategori Spesifik (misal: Klik "Shoes")
-            // Cari produk yang PUNYA relasi ke kategori ID Shoes
             $products->whereHas('categories', function ($query) {
                 $query->where('categories.id', $this->activeChildId);
             });
-            
         } else {
-            // KASUS B: User memilih "ALL" (Belum ada filter)
-            // Tampilkan semua produk yang punya relasi ke Football ATAU anak-anaknya
-            
-            // Kumpulkan ID Football + ID Anak-anaknya
             $allCategoryIds = $children->pluck('id')->push($this->category->id);
-            
             $products->whereHas('categories', function ($query) use ($allCategoryIds) {
                 $query->whereIn('categories.id', $allCategoryIds);
             });
