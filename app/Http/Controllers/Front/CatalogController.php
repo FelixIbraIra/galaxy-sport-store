@@ -18,7 +18,7 @@ class CatalogController extends Controller
         $products = Product::with('categories')
             ->where('is_active', true)
             ->latest()
-            ->paginate(5);
+            ->simplePaginate(5);
         $categories = Category::all();
 
         $banner = Banner::where('is_active', true)->latest()->get();
@@ -42,7 +42,7 @@ class CatalogController extends Controller
             $q->whereIn('categories.id', $categoryIds);
         })
         ->where('is_active', true)
-        ->paginate(12);
+        ->simplePaginate(12);
 
         return view('front.category', compact('category', 'products'));
     }

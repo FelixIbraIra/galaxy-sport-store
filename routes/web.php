@@ -1,5 +1,4 @@
 <?php
-
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Front\CheckoutController;

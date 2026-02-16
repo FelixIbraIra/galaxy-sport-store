@@ -7,7 +7,7 @@
     
     {{-- BAGIAN KIRI: GAMBAR (Hanya di Desktop) --}}
     <div class="hidden lg:block w-1/2 bg-cover bg-center relative" 
-         style="background-image: url('storage/image/felix.jpg'); ">
+         style="background-image: url('assets/images/felix.jpg'); ">
         <div class="absolute inset-0 bg-black/40"></div>
         <div class="absolute bottom-20 left-10 text-white p-10">
             <h2 class="font-serif text-5xl font-bold mb-4">Welcome Back.</h2>

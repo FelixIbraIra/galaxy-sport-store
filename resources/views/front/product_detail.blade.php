@@ -3,38 +3,115 @@
 
 @section('content')
 
-{{-- AlpineJS untuk interaksi galeri --}}
-<div class="container mx-auto px-4 py-3" 
+{{-- =========================================================
+     1. FORCE CSS (Font & Scrollbar)
+   ========================================================= --}}
+@push('styles')
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+    /* Paksa Font */
+    .font-montserrat { font-family: 'Montserrat', sans-serif !important; }
+    .font-roboto { font-family: 'Roboto', sans-serif !important; }
+    body { font-family: 'Roboto', sans-serif; }
+
+    /* HILANGKAN SCROLLBAR (Desktop & Mobile) */
+    .hide-scroll {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+    }
+    .hide-scroll::-webkit-scrollbar {
+        display: none !important; /* Chrome, Safari, Opera */
+    }
+</style>
+@endpush
+
+{{-- AlpineJS --}}
+<div class="container mx-auto px-4 py-6" 
      x-data="{ activeImage: '{{ asset('storage/' . $product->thumbnail) }}' }">
     
-    {{-- Breadcrumb (Lebih Kecil & Rapat) --}}
-    <nav class="text-xs mb-4 text-gray-500">
-        <a href="/" class="hover:text-galaxy-gold transition">Home</a> / 
-        <span class="text-galaxy-black font-bold">{{ $product->name }}</span>
+    {{-- =========================================================
+         2. BREADCRUMB LIVEWIRE FILTER
+       ========================================================= --}}
+    <nav class="text-xs mb-4 text-gray-500 font-roboto flex items-center flex-wrap gap-1">
+        <a href="/" class="hover:text-black transition flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3">
+                <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-3a1 1 0 00-1-1H9a1 1 0 00-1 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7z" clip-rule="evenodd" />
+            </svg>
+            Home
+        </a> 
+        <span class="text-gray-300">/</span>
+
+        @php
+            $currentCategory = $product->categories->first();
+        @endphp
+
+        @if($currentCategory)
+            {{-- A. JIKA PUNYA INDUK (Parent) --}}
+            @if($currentCategory->parent)
+                {{-- Link ke Induk Murni --}}
+                <a href="{{ route('category.detail', $currentCategory->parent->slug) }}" class="hover:text-black transition">
+                    {{ $currentCategory->parent->name }}
+                </a>
+                <span class="text-gray-300">/</span>
+                
+                {{-- Link ke Anak (TAPI Redirect ke Induk + Filter Livewire) --}}
+                {{-- Link ke Anak (Redirect ke Induk + Filter Livewire) --}}
+                <a href="{{ route('category.detail', $currentCategory->parent->slug) }}?subcategory={{ $currentCategory->slug }}" 
+                class="hover:text-black transition font-bold ">
+                    {{ $currentCategory->name }}
+                </a>
+
+            {{-- B. JIKA TIDAK PUNYA INDUK (Dia adalah Induk) --}}
+            @else
+                <a href="{{ route('category.detail', $currentCategory->slug) }}" class="hover:text-black transition font-bold text-galaxy-gold">
+                    {{ $currentCategory->name }}
+                </a>
+            @endif
+        @else
+            <a href="/#katalog" class="hover:text-black transition">Shop</a>
+        @endif
+        
+        <span class="text-gray-300">/</span>
+        <span class="text-black font-medium truncate max-w-[150px] md:max-w-xs ">
+            {{ $product->name }}
+        </span>
     </nav>
 
-    {{-- LAYOUT COMPACT: Grid 12 Kolom --}}
+    {{-- LAYOUT UTAMA --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
         
-        {{-- BAGIAN KIRI: GALERI (7 Kolom) --}}
-        {{-- Menggunakan Flexbox: Thumbnail (Kiri) + Gambar Utama (Kanan) --}}
-        <div class="lg:col-span-7 flex gap-4 h-fit">
+        {{-- BAGIAN KIRI: GALERI --}}
+        <div class="lg:col-span-7 flex flex-col-reverse lg:flex-row gap-4 h-fit">
             
-            {{-- 1. THUMBNAIL VERTIKAL (Samping Kiri) --}}
-            <div class="flex flex-col gap-3 w-20 shrink-0">
-                {{-- Loop Gambar Lain --}}
-                @foreach($product->images as $img)
-                <div class="aspect-square rounded-lg overflow-hidden cursor-pointer border transition-all"
-                     {{-- Logic Highlight: Jika gambar ini sedang aktif, kasih border hitam --}}
-                     :class="activeImage === '{{ asset('storage/' . $img->image_path) }}' ? 'border-galaxy-black ring-1 ring-galaxy-black' : 'border-gray-200 hover:border-gray-400'"
-                     {{-- Saat mouse masuk, ganti gambar besar --}}
-                     @mouseover="activeImage = '{{ asset('storage/' . $img->image_path) }}'">
-                    <img src="{{ asset('storage/' . $img->image_path) }}" class="w-full h-full object-cover">
+            {{-- THUMBNAIL LIST (Scrollbar Hilang) --}}
+            <div class="hide-scroll flex lg:flex-col gap-3 w-full lg:w-24 shrink-0 overflow-x-auto lg:overflow-y-auto max-h-[500px]">
+                
+                {{-- 1. FOTO UTAMA (Dari Kolom Thumbnail) --}}
+                <div class="shrink-0 w-16 h-16 lg:w-20 lg:h-20 aspect-square rounded-lg overflow-hidden cursor-pointer border transition-all"
+                     :class="activeImage === '{{ asset('storage/' . $product->thumbnail) }}' ? 'border-black ring-1 ring-black' : 'border-gray-200 hover:border-gray-400'"
+                     @mouseover="activeImage = '{{ asset('storage/' . $product->thumbnail) }}'"
+                     @click="activeImage = '{{ asset('storage/' . $product->thumbnail) }}'">
+                    <img src="{{ asset('storage/' . $product->thumbnail) }}" class="w-full h-full object-cover">
                 </div>
+
+                {{-- 2. LOOP GALERI (Dengan Cek Duplikat) --}}
+                @foreach($product->images as $img)
+                    {{-- CEK: Jangan tampilkan jika gambarnya SAMA dengan thumbnail utama --}}
+                    @if($img->image_path !== $product->thumbnail)
+                    <div class="shrink-0 w-16 h-16 lg:w-20 lg:h-20 aspect-square rounded-lg overflow-hidden cursor-pointer border transition-all"
+                         :class="activeImage === '{{ asset('storage/' . $img->image_path) }}' ? 'border-black ring-1 ring-black' : 'border-gray-200 hover:border-gray-400'"
+                         @mouseover="activeImage = '{{ asset('storage/' . $img->image_path) }}'"
+                         @click="activeImage = '{{ asset('storage/' . $img->image_path) }}'">
+                        <img src="{{ asset('storage/' . $img->image_path) }}" class="w-full h-full object-cover">
+                    </div>
+                    @endif
                 @endforeach
             </div>
 
-            {{-- 2. GAMBAR UTAMA (Kotak / Square) --}}
+            {{-- GAMBAR BESAR --}}
             <div class="flex-1 aspect-square bg-gray-50 rounded-xl overflow-hidden relative group cursor-zoom-in">
                 <img x-bind:src="activeImage" 
                      class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-125 origin-center" 
@@ -42,45 +119,39 @@
             </div>
         </div>
 
-        {{-- BAGIAN KANAN: INFO PRODUK (5 Kolom) --}}
+        {{-- BAGIAN KANAN: INFO PRODUK --}}
         <div class="lg:col-span-5 flex flex-col">
             
-            {{-- Judul Compact --}}
-            <h1 class="font-serif text-3xl font-bold text-galaxy-black mb-2 leading-tight">
+            <h1 class="font-montserrat text-3xl lg:text-4xl font-extrabold text-gray-900 mb-2 leading-tight">
                 {{ $product->name }}
             </h1>
             
-            {{-- Kategori & Stok --}}
-            <div class="flex items-center gap-3 mb-4 text-sm">
-                <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider">
+            <div class="flex items-center gap-3 mb-4 text-sm font-roboto">
+                <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">
                     {{ $product->categories->first()->name ?? 'Sport' }}
                 </span>
-                @if($product->variants->sum('stock') > 5)
+                @if($product->variants->sum('stock') > 0)
                     <span class="text-green-600 font-bold flex items-center text-xs">
                         <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></span> Ready Stock
                     </span>
-                @elseif($product->variants->sum('stock') < 5 && $product->variants->sum('stock') > 0)
+                @else
                     <span class="text-red-600 font-bold flex items-center text-xs">
-                        <span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5"></span>  Stock Almost Out
+                        <span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5"></span> Out of Stock
+                    </span>
                 @endif
             </div>
             
-            {{-- Harga --}}
-            <div class="text-2xl font-bold text-galaxy-black mb-6 pb-4 border-b border-gray-100">
+            <div class="text-3xl font-bold text-gray-900 mb-6 pb-6 border-b border-gray-100 font-montserrat">
                 Rp {{ number_format($product->base_price, 0, ',', '.') }}
             </div>
 
-            {{-- FORM --}}
             <form action="{{ route('cart.add', $product->id) }}" method="POST">
                 @csrf
-                
-                {{-- Pilih Size (Compact) --}}
-                <div class="mb-6">
+                <div class="mb-6 font-roboto">
                     <div class="flex justify-between items-center mb-2">
-                        <label class="font-bold text-sm text-galaxy-dark">Select Size</label>
+                        <label class="font-bold text-sm text-gray-900">Select Size</label>
                         <span class="text-xs text-gray-400 cursor-pointer hover:text-black">Size Guide</span>
                     </div>
-                    
                     <div class="flex flex-wrap gap-2">
                         @foreach($product->variants as $variant)
                             @php $isOOS = $variant->stock <= 0; @endphp
@@ -101,62 +172,43 @@
                     @enderror
                 </div>
 
-                {{-- Deskripsi Pendek --}}
-                <div class="mb-6">
+                <div class="mb-4 font-roboto">
                     <h3 class="font-bold text-sm mb-1">Description</h3>
-                    <p class="text-gray-600 text-sm leading-relaxed line-clamp-10">
+                    <p class="text-gray-600 text-sm leading-relaxed">
                         {{ $product->description ?? 'Deskripsi produk belum tersedia.' }}
                     </p>
-                    {{-- <a href="#" class="text-xs font-bold underline mt-1 block">Read More</a> --}}
                 </div>
 
-                {{-- Tombol Aksi (Full Width) --}}
-                <div class="flex gap-3">
-                    {{-- Input Qty Kecil --}}
+                <div class="flex gap-3 font-montserrat">
                     <div class="w-16">
                         <input type="number" name="quantity" value="1" min="1" 
-                               class="w-full h-full text-center border border-gray-300 rounded-lg font-bold text-sm focus:ring-black focus:border-black">
+                               class="w-full h-full text-center border border-gray-300 rounded-lg font-bold text-lg focus:ring-black focus:border-black">
                     </div>
-                    
                     <button type="submit" 
-                            class="flex-1 bg-galaxy-gold text-galaxy-black py-3 rounded-lg font-bold hover:bg-black hover:text-white transition duration-300 shadow-md">
-                        ADD TO CART
+                            class="flex-1 bg-galaxy-gold text-black py-4 rounded-lg font-bold text-lg hover:bg-black hover:text-white transition duration-300 shadow-lg uppercase tracking-wider">
+                        Add to Cart
                     </button>
                 </div>
             </form>
-
-            {{-- Jaminan (Icon Kecil) --}}
-            {{-- <div class="grid grid-cols-3 gap-2 mt-6 pt-4 border-t border-gray-50">
-                <div class="text-center">
-                    <span class="block text-lg mb-1">🚚</span>
-                    <span class="text-[10px] text-gray-500 font-bold uppercase">Fast Delivery</span>
-                </div>
-                <div class="text-center">
-                    <span class="block text-lg mb-1">🛡️</span>
-                    <span class="text-[10px] text-gray-500 font-bold uppercase">Original 100%</span>
-                </div>
-                <div class="text-center">
-                    <span class="block text-lg mb-1">TnC</span>
-                    <span class="text-[10px] text-gray-500 font-bold uppercase">Easy Return</span>
-                </div>
-            </div> --}}
-
         </div>
     </div>
 </div>
 
-{{-- Related Products (Opsional - Di Luar Container Utama biar gak ganggu fokus) --}}
+{{-- Related Products --}}
 @if(isset($relatedProducts) && $relatedProducts->count() > 0)
-<div class="container mx-auto px-4 py-8 bg-gray-50 border-t border-gray-200 mt-8">
-    <h3 class="font-bold text-lg mb-4">You Might Also Like</h3>
+<div class="container mx-auto px-4 mt-6 mb-12">
+    <h3 class="font-montserrat font-bold text-xl mb-4">You Might Also Like</h3>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         @foreach($relatedProducts as $related)
-            <a href="{{ route('product.detail', $related->slug) }}" class="group">
-                <div class="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-2">
+            <a href="{{ route('product.detail', $related->slug) }}" class="group block bg-white border border-gray-100 rounded-xl p-3 hover:shadow-md transition ">
+                <div class="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-3">
                     <img src="{{ asset('storage/' . $related->thumbnail) }}" class="w-full h-full object-cover group-hover:scale-105 transition">
                 </div>
-                <h4 class="font-bold text-sm truncate">{{ $related->name }}</h4>
-                <p class="text-gray-500 text-xs">Rp {{ number_format($related->base_price) }}</p>
+                <h4 class="font-roboto font-bold text-sm text-center truncate text-gray-900 md:text-center">{{ $related->name }}</h4>
+                <p class="font-montserrat text-galaxy-gold font-bold text-center text-sm md:text-center">Rp {{ number_format($related->base_price) }}</p>
+                <button class="w-full mt-3 md:w-full px-6 py-2 rounded-full border border-black bg-white text-black text-xs md:text-sm font-bold uppercase tracking-wider hover:bg-black hover:text-white transition duration-300">
+                    Buy Now
+                </button>
             </a>
         @endforeach
     </div>

@@ -61,4 +61,16 @@ class OrderResource extends Resource
             'edit' => EditOrder::route('/{record}/edit'),
         ];
     }
+    public static function getNavigationBadge(): ?string
+    {
+        // Menghitung jumlah order yang statusnya 'paid'
+        // Kamu bisa ganti ke 'pending' atau gabungan keduanya kalau mau
+        return static::getModel()::where('status', 'paid')->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        // Warna merah (danger) agar mencolok perhatian Admin
+        return static::getModel()::where('status', 'paid')->count() > 0 ? 'danger' : 'gray';
+    }
 }
