@@ -19,7 +19,7 @@
                  Mobile: Font Lebih Kecil (text-xl)
                  Desktop: Font Besar (text-2xl)
                ========================================================= --}}
-            <a href="{{ route('home') }}" class="font-serif font-bold tracking-widest text-galaxy-black hover:opacity-80 transition flex items-center gap-1">
+            <a href="{{ route('home') }}" style="font-family: 'Montserrat', sans-serif !important;" class="font-bold tracking-widest text-galaxy-black hover:opacity-80 transition flex items-center gap-1">
                 {{-- Di HP teksnya 'GALAXY' saja biar hemat tempat, atau font dikecilin --}}
                 <span class="text-xl md:text-2xl">GALAXY<span class="text-galaxy-gold">STORE</span></span>
             </a>
@@ -63,7 +63,7 @@
                  3. MENU MOBILE (Kanan - Ikon Berjajar)
                  Pengganti Hamburger Menu
                ========================================================= --}}
-            <div class="flex items-center gap-3 md:hidden">
+            <div class="flex items-center gap-1 md:hidden">
                 
                 {{-- A. ICON HOME --}}
                 <a href="{{ route('home') }}" class="p-2 text-gray-600 hover:text-black transition">

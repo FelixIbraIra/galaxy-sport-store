@@ -158,7 +158,7 @@
                             <label class="relative cursor-pointer">
                                 <input type="radio" name="product_variant_id" value="{{ $variant->id }}" class="peer sr-only" {{ $isOOS ? 'disabled' : '' }}>
                                 <div class="w-14 h-10 flex items-center justify-center border border-gray-200 rounded-md text-sm font-bold transition-all
-                                            {{ $isOOS ? 'bg-gray-50 text-gray-300 line-through' : 'hover:border-black peer-checked:bg-black peer-checked:text-white peer-checked:border-black' }}">
+                                            {{ $isOOS ? 'bg-gray-50 text-gray-300 line-through' : 'hover:border-black peer-checked:bg-black peer-checked:text-white peer-checked:border-green-500' }}">
                                     {{ $variant->size }}
                                 </div>
                             </label>

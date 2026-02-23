@@ -33,7 +33,7 @@
             @foreach(['Football', 'Futsal', 'Running', 'Basketball'] as $nav)
                 <a href="{{ route('category.detail', Str::slug($nav)) }}" 
                    class="px-4 py-3 md:px-8 md:py-3 rounded-full border border-gray-300 font-bold text-xs md:text-sm uppercase transition duration-300 text-center
-                   {{ $category->name == $nav ? 'bg-black text-white border-black' : 'text-gray-700 hover:border-black hover:bg-gray-50' }}">
+                   {{ $category->name == $nav ? 'bg-black text-white border-green-500' : 'text-gray-700 hover:border-black hover:bg-gray-50' }}">
                     {{ $nav }}
                 </a>
             @endforeach
@@ -120,15 +120,11 @@
         {{-- 5. LIST PRODUK (TETAP SAMA SEPERTI YANG KAMU SUKA) --}}
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
             @forelse($products as $product)
-            <div class="bg-gray-100 rounded-xl p-3 md:p-4 shadow-sm hover:shadow-lg transition group border border-gray-400 flex flex-col">
-                <a href="{{ route('product.detail', $product->slug) }}">
-                    <div class="relative w-full aspect-square mb-4">
-                        {{-- <div class="absolute top-0 left-0 bg-black text-white text-[9px] md:text-[10px] font-bold px-2 py-1 uppercase z-10">
-                            {{ $product->categories->first()->name ?? 'Sport' }}
-                        </div> --}}
+                <a href="{{ route('product.detail', $product->slug) }}" class="bg-white border border-gray-100 rounded-xl p-3 hover:shadow-lg transition">
+                    <div class=" bg-white aspect-square mb-3 rounded-xl overflow-hidden">
                         <img src="{{ asset('storage/' . $product->thumbnail) }}" 
                              alt="{{ $product->name }}" 
-                             class="w-full h-full object-contain mix-blend-multiply">
+                             class="w-full h-full object-cover group-hover:scale-105 transition">
                     </div>
                     
                     <div class="text-center flex-1 flex flex-col items-center">
@@ -140,7 +136,6 @@
                         </button>
                     </div>
                 </a>
-            </div>
             @empty
                 <div class="col-span-full py-20 text-center">
                     <img src="https://i.pinimg.com/1200x/59/27/3f/59273fd2918b801b34d69fd03d42a03f.jpg" class="h-32 md:h-40 mx-auto mb-4 opacity-100">

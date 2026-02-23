@@ -44,7 +44,7 @@
             {{-- Konten Teks --}}
             <div class="container mx-auto px-6 relative z-10 text-center text-white mt-10 md:mt-20">
                 @if($item->subtitle)
-                    <p class="text-galaxy-gold font-bold tracking-[0.2em] uppercase mb-2 md:mb-4 text-sm md:text-base animate-fade-in-up">
+                    <p class="text-galaxy-gold font-bold tracking-[0.2em] uppercase mb-2 md:mb-4 text-sm md:text-base animate-fade-in-up" style="font-family: Roboto">
                         {{ $item->subtitle }}
                     </p>
                 @endif
