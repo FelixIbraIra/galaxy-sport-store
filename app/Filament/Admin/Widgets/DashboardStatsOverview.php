@@ -8,51 +8,61 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache; // Import Cache
+use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 
 use App\Filament\Admin\Resources\Orders\OrderResource;
 use App\Filament\Admin\Resources\CategoryResource;
-use App\Filament\Admin\Resources\UserResource;  
 use App\Filament\Admin\Resources\ProductVariantResource;
-use App\Models\Category;
 
 class DashboardStatsOverview extends BaseWidget
 {
-    protected static ?int $sort = 1;
+    use InteractsWithPageFilters;
 
-    // Set polling interval agar tidak refresh terlalu sering (misal tiap 15 detik)
-    protected static ?string $pollingInterval = '5s';
+    protected static ?int $sort = 1;
+    protected static ?string $pollingInterval = null;
 
     protected function getStats(): array
     {
         $user = Auth::user();
 
-        // KONTEN UNTUK OWNER (Optimized with Cache)
+        // 1. Tangkap nilai filter kalender dari halaman Dashboard
+        $startDate = $this->filters['startDate'] ?? null;
+        $endDate = $this->filters['endDate'] ?? null;
+
+        // 2. Buat nama Cache unik agar menyesuaikan kalender
+        $cacheKeySuffix = ($startDate ?? 'all') . '_' . ($endDate ?? 'all');
+
+        // KONTEN UNTUK OWNER (Optimasi Tanpa Cache Dinamis)
         if ($user->role === 'owner') {
 
-            // Hitung Omzet (Disimpan dalam Cache selama 5 menit)
-            // Jadi database gak perlu hitung ulang terus menerus.
-            $omzet = Cache::remember('dashboard_omzet', 300, function () {
-                return Order::where('status', 'paid')
-                    ->whereMonth('created_at', Carbon::now()->month)
-                    ->sum('total_amount');
-            });
+            // Kita langsung Query ke database. SQL bawaan ini sangat cepat (hitungan milidetik).
+            // Tidak perlu dibungkus Cache::remember agar Livewire tidak nyangkut saat filter diubah.
 
-            // Hitung Total Transaksi
-            $transaksi = Cache::remember('dashboard_trx', 300, function () {
-                return Order::where('status', 'paid')->count();
-            });
+            // 1. Hitung Omzet
+            $queryOmzet = Order::where('status', 'paid');
+            if ($startDate) $queryOmzet->whereDate('created_at', '>=', $startDate);
+            if ($endDate) $queryOmzet->whereDate('created_at', '<=', $endDate);
+            if (!$startDate && !$endDate) $queryOmzet->whereMonth('created_at', Carbon::now()->month);
+            $omzet = $queryOmzet->sum('total_amount');
 
-            // Hitung Customer
-            $customer = Cache::remember('dashboard_cust', 300, function () {
-                return User::where('role', 'buyer')->count();
-            });
+            // 2. Hitung Transaksi
+            $queryTrx = Order::where('status', 'paid');
+            if ($startDate) $queryTrx->whereDate('created_at', '>=', $startDate);
+            if ($endDate) $queryTrx->whereDate('created_at', '<=', $endDate);
+            $transaksi = $queryTrx->count();
+
+            // 3. Hitung Customer
+            $queryCust = User::where('role', 'buyer');
+            if ($startDate) $queryCust->whereDate('created_at', '>=', $startDate);
+            if ($endDate) $queryCust->whereDate('created_at', '<=', $endDate);
+            $customer = $queryCust->count();
 
             return [
                 Stat::make('Total Omzet (Bulan Ini)', 'Rp ' . number_format($omzet, 0, ',', '.'))
-                    ->description('Pemasukan (Cached)')
+                    ->description($startDate || $endDate ? 'Pendapatan (Difilter)' : 'Pemasukan Real-time')
                     ->descriptionIcon('heroicon-m-banknotes')
                     ->color('success')
                     ->chart([7, 10, 15, 30, 10, 25, 40]),
@@ -68,7 +78,9 @@ class DashboardStatsOverview extends BaseWidget
             ];
         }
 
-        // KONTEN UNTUK STOCK (Fokus: BARANG - Realtime penting disini)
+        // ==========================================
+        // KONTEN UNTUK STOCK
+        // ==========================================
         if ($user->role === 'stock') {
             return [
                 Stat::make('Total Produk', Product::count())
@@ -82,36 +94,52 @@ class DashboardStatsOverview extends BaseWidget
                     ->color('danger')
                     ->url(ProductVariantResource::getUrl('index', ['filters' => '{"stock":["<=5"]}'])),
 
-                Stat::make('Produk Baru', Product::whereMonth('created_at', Carbon::now()->month)->count())
-                    ->description('Ditambahkan bulan ini')
-                    ->descriptionIcon('heroicon-m-plus-circle')
-                    ->color('success')
-                    ->url(CategoryResource::getUrl('index')),
+                Stat::make('Produk Baru', function() use ($startDate, $endDate) {
+                    $query = Product::query();
+                    if ($startDate) $query->whereDate('created_at', '>=', $startDate);
+                    if ($endDate) $query->whereDate('created_at', '<=', $endDate);
+                    if (!$startDate && !$endDate) $query->whereMonth('created_at', Carbon::now()->month);
+                    return $query->count();
+                })
+                ->description($startDate || $endDate ? 'Ditambahkan sesuai tanggal' : 'Ditambahkan bulan ini')
+                ->descriptionIcon('heroicon-m-plus-circle')
+                ->color('success')
+                ->url(CategoryResource::getUrl('index')),
             ];
         }
 
-        // KONTEN UNTUK ADMIN (Realtime penting buat operasional)
+        // ==========================================
+        // KONTEN UNTUK ADMIN (UI Dikembalikan!)
+        // ==========================================
         if ($user->role === 'admin') {
+            
+            $filterOrderQuery = function ($status) use ($startDate, $endDate) {
+                $query = Order::where('status', $status);
+                if ($startDate) $query->whereDate('created_at', '>=', $startDate);
+                if ($endDate) $query->whereDate('created_at', '<=', $endDate);
+                return $query->count();
+            };
+
             return [
-                Stat::make('Order Pending', Order::where('status', 'pending')->count())
+                Stat::make('Order Pending', $filterOrderQuery('pending'))
                     ->description('Menunggu pembayaran')
                     ->descriptionIcon('heroicon-m-clock')
                     ->color('warning')
                     ->url(OrderResource::getUrl('index')), 
 
-                Stat::make('Siap Dikirim (Paid)', Order::where('status', 'paid')->count())
+                Stat::make('Siap Dikirim (Paid)', $filterOrderQuery('paid'))
                     ->description('Segera proses!')
                     ->descriptionIcon('heroicon-m-truck')
                     ->color('danger')
                     ->url(OrderResource::getUrl('index')),
                 
-                Stat::make('Sedang Dikirim', Order::where('status', 'on_delivery')->count())
+                Stat::make('Sedang Dikirim', $filterOrderQuery('on_delivery'))
                     ->description('Dalam perjalanan ke pelanggan')
                     ->descriptionIcon('heroicon-m-map')
                     ->color('success')
                     ->url(OrderResource::getUrl('index')),
                 
-                Stat::make('Batal / Expired', Order::where('status', 'cancelled')->count())
+                Stat::make('Batal / Expired', $filterOrderQuery('cancelled'))
                     ->description('Order dibatalkan')
                     ->descriptionIcon('heroicon-m-x-circle')
                     ->color('gray')
