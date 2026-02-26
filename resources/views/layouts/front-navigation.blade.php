@@ -23,7 +23,7 @@
                 {{-- Di HP teksnya 'GALAXY' saja biar hemat tempat, atau font dikecilin --}}
                 <span class="text-xl md:text-2xl">GALAXY<span class="text-galaxy-gold">STORE</span></span>
             </a>
-
+            <livewire:front.search-navbar />
             {{-- =========================================================
                  2. MENU DESKTOP (Tengah - Hanya muncul di Laptop)
                ========================================================= --}}

@@ -11,18 +11,28 @@ use Illuminate\Http\Request;
 class CatalogController extends Controller
 {
     // 1. Menampilkan Halaman Depan / Semua Produk
-    public function index()
+    public function index(Request $request)
     {
-        // Eager Loading 'category' untuk mencegah N+1 Query Problem
-        // Ambil produk yang aktif saja
-        $products = Product::with('categories')
-            ->where('is_active', true)
-            ->latest()
-            ->simplePaginate(5);
-        $categories = Category::all();
+        $search = $request->input('search');
 
+        $query = Product::with('categories')->where('is_active', true);
+
+        if ($search) {
+            // Jika ada pencarian
+            $products = $query->where('name', 'like', '%' . $search . '%')
+                            ->latest()
+                            ->paginate(12); // Tampilkan banyak karena ini halaman hasil
+            
+            // Kirim ke view baru 'front.all_products'
+            return view('front.all_products', compact('products', 'search'));
+        }
+
+        // Jika tidak ada pencarian, tampilkan Home seperti biasa
+        $products = $query->latest()->simplePaginate(5);
+        $categories = Category::all();
         $banner = Banner::where('is_active', true)->latest()->get();
-        return view('front.home', compact('products','categories', 'banner'));
+
+        return view('front.home', compact('products', 'categories', 'banner'));
     }
 
     // 2. Menampilkan Produk per Kategori (Hierarki)
