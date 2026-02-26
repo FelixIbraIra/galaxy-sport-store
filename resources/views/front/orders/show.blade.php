@@ -58,7 +58,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {{-- Alamat --}}
                 <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                    <h2 class="font-serif text-lg font-bold text-galaxy-black mb-4">Shipping Address</h2>
+                    <h2 class="font-sans text-lg font-bold text-galaxy-black mb-4">Shipping Address</h2>
                     <p class="text-gray-600 text-sm leading-relaxed">
                         {{ $order->address_snapshot }}
                     </p>
@@ -67,7 +67,7 @@
                 {{-- Status Pengiriman (Jika ada) --}}
                 @if($order->status == 'shipped' || $order->status == 'completed' || $order->shipment)
                 <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                    <h2 class="font-serif text-lg font-bold text-galaxy-black mb-4">Delivery Status</h2>
+                    <h2 class="font-sans text-lg font-bold text-galaxy-black mb-4">Delivery Status</h2>
                     <div class="space-y-3">
                         <div>
                             <p class="text-xs text-gray-400">Courier</p>
@@ -119,7 +119,7 @@
                     </div>
                     <div class="flex justify-between items-center pt-2 mt-2 border-t border-dashed border-gray-200">
                         <span class="font-bold text-galaxy-black">Total Amount</span>
-                        <span class="font-serif font-bold text-2xl text-galaxy-gold">Rp {{ number_format($order->total_amount) }}</span>
+                        <span class="font-sans font-bold text-2xl text-galaxy-gold">Rp {{ number_format($order->total_amount) }}</span>
                     </div>
                 </div>
 

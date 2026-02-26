@@ -12,10 +12,11 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Team;
+use Filament\Models\Contracts\HasAvatar;
+use Illuminate\Support\Facades\Storage;
 
 
-
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements HasAvatar
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -30,6 +31,7 @@ class User extends Authenticatable implements FilamentUser
         'email',
         'password',
         'role',
+        'avatar_url', 
     ];
 
     /**
@@ -90,5 +92,18 @@ class User extends Authenticatable implements FilamentUser
     public function handledOrders()
     {
         return $this->hasMany(Order::class, 'admin_id');
+    }
+    /**
+     * Memberitahu Filament letak foto profil User
+     */
+    public function getFilamentAvatarUrl(): ?string
+    {
+        // Jika user punya foto, ambil dari storage public
+        if ($this->avatar_url) {
+            return Storage::url($this->avatar_url);
+        }
+
+        // Jika tidak punya foto, biarkan Filament memunculkan inisial default-nya
+        return null; 
     }
 }

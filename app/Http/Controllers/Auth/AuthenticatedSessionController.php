@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cart;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,24 +25,63 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+// 1. Tangkap Session ID (Guest) SEBELUM sistem melakukan login
+        $oldSessionId = $request->session()->getId();
+
+        // 2. Lakukan verifikasi email & password (Login)
         $request->authenticate();
 
+        // 3. PANGGIL FUNGSI SULAP KERANJANG DI SINI
+        $this->mergeCart($oldSessionId, Auth::user());
+
+        // 4. Hancurkan Session ID lama (Regenerasi keamanan Breeze)
         $request->session()->regenerate();
 
         return redirect()->intended(route('home', absolute: false));
     }
 
     /**
-     * Destroy an authenticated session.
+     * Fungsi Khusus Penggabungan Keranjang
      */
+    private function mergeCart($sessionId, $user)
+    {
+        $guestCart = Cart::where('session_id', $sessionId)
+                         ->whereNull('user_id')
+                         ->first();
+
+        if ($guestCart) {
+            $userCart = Cart::where('user_id', $user->id)->first();
+
+            if ($userCart) {
+                // KASUS A: User sudah punya keranjang di database
+                foreach ($guestCart->items as $item) {
+                    $existingItem = $userCart->items()
+                        ->where('product_variant_id', $item->product_variant_id)
+                        ->first();
+
+                    if ($existingItem) {
+                        $existingItem->increment('quantity', $item->quantity);
+                        $item->delete();
+                    } else {
+                        $item->update(['cart_id' => $userCart->id]);
+                    }
+                }
+                $guestCart->delete();
+            } else {
+                // KASUS B: User belum punya keranjang sama sekali
+                $guestCart->update([
+                    'user_id' => $user->id,
+                    'session_id' => null
+                ]);
+            }
+        }
+    }
+
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
-
         return redirect('/');
     }
 }

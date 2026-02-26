@@ -39,10 +39,6 @@ class ChildrenRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('name')
             ->columns([
-                ImageColumn::make('thumbnail') 
-                    ->label('Foto')
-                    ->circular()
-                    ->defaultImageUrl(url('/images/placeholder.png')),
                 TextColumn::make('name'),
                 
                 TextColumn::make('children_count')

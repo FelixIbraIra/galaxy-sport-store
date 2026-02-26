@@ -5,8 +5,8 @@
 @section('content')
 <div class="container mx-auto px-4 min-h-screen py-8">
     
-    {{-- Header --}}
-    <div class="flex flex-col md:flex-row justify-between items-center mb-6 md:mb-8">
+    {{-- Breadcrumb --}}
+    {{-- <div class="flex flex-col md:flex-row justify-between items-center mb-6 md:mb-8">
         <div class="w-full">
             <nav class="text-xs mb-2 text-gray-500">
                 <a href="/" class="hover:text-galaxy-gold transition">Home</a> / 
@@ -14,7 +14,7 @@
             </nav>
             <h1 class="font-serif text-2xl md:text-3xl font-bold text-galaxy-black">My Orders</h1>
         </div>
-    </div>
+    </div> --}}
 
     @if($orders->count() > 0)
         

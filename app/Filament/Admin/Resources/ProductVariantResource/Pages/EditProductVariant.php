@@ -3,8 +3,8 @@
 namespace App\Filament\Admin\Resources\ProductVariantResource\Pages;
 
 use App\Filament\Admin\Resources\ProductVariantResource;
-use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Actions\DeleteAction;
 
 class EditProductVariant extends EditRecord
 {
@@ -13,7 +13,7 @@ class EditProductVariant extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

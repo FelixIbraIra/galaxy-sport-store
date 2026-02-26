@@ -39,10 +39,15 @@ class CartController extends Controller
         $user = Auth::user();
         
         if ($user) {
+            // Jika user login, HANYA cari berdasarkan user_id
             $cart = Cart::firstOrCreate(['user_id' => $user->id]);
         } else {
+            // Jika GUEST, cari session_id TAPI pastikan user_id-nya NULL
             $sessionId = Session::getId();
-            $cart = Cart::firstOrCreate(['session_id' => $sessionId]);
+            $cart = Cart::firstOrCreate(
+                ['session_id' => $sessionId, 'user_id' => null], // Syarat pencarian
+                ['is_active' => 1] // Data tambahan saat pertama kali dibuat
+            );
         }
 
         // Masukkan Item ke Cart

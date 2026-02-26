@@ -8,6 +8,7 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ class UserResource extends Resource
     protected static ?string $model = User::class;
 
     // Sesuaikan ikon dengan desainmu (orang/team)
-    protected static ?string $navigationIcon = 'heroicon-o-photo'; 
+    protected static ?string $navigationIcon = 'heroicon-o-users';
     
     // 1. Ubah Nama Menu jadi "Team" (Sesuai Desain)
     protected static ?string $navigationLabel = 'Team';
@@ -88,11 +89,12 @@ class UserResource extends Resource
         return $table
             ->columns([
                 // Tampilan Avatar Bulat
-                Tables\Columns\ImageColumn::make('image')
-                    ->width(10)
+                Tables\Columns\ImageColumn::make('avatar_url')
+                    ->width(50)
+                    ->height(50)     
                     ->label('Photo')
-                    ->circular(),
-
+                    ->circular()
+                    ->defaultImageUrl(url('/images/default-avatar.png')), 
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable()

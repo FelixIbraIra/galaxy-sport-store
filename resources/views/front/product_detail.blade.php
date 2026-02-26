@@ -30,8 +30,14 @@
 
 {{-- AlpineJS --}}
 <div class="container mx-auto px-4 py-6" 
-     x-data="{ activeImage: '{{ asset('storage/' . $product->thumbnail) }}' }">
-    
+     x-data="{ 
+        activeImage: '{{ asset('storage/' . $product->thumbnail) }}',
+        selectedVariant: null,
+        variantStocks: {{ $product->variants->pluck('stock', 'id')->toJson() }},
+        get currentStock() {
+            return this.selectedVariant ? this.variantStocks[this.selectedVariant] : {{ $product->variants->sum('stock') }};
+        }
+     }">
     {{-- =========================================================
          2. BREADCRUMB LIVEWIRE FILTER
        ========================================================= --}}
@@ -131,9 +137,23 @@
                     {{ $product->categories->first()->name ?? 'Sport' }}
                 </span>
                 @if($product->variants->sum('stock') > 0)
-                    <span class="text-green-600 font-bold flex items-center text-xs">
-                        <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></span> Ready Stock
-                    </span>
+                    <template x-if="currentStock > 5">
+                        <span class="text-green-600 font-bold flex items-center text-xs">
+                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></span> Ready Stock
+                        </span>
+                    </template>
+
+                    <template x-if="currentStock > 0 && currentStock <= 5">
+                        <span class="text-yellow-600 font-bold flex items-center text-xs">
+                            <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full mr-1.5"></span> Running Low
+                        </span>
+                    </template>
+
+                    <template x-if="currentStock <= 0">
+                        <span class="text-red-600 font-bold flex items-center text-xs">
+                            <span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5"></span> Out of Stock
+                        </span>
+                    </template>
                 @else
                     <span class="text-red-600 font-bold flex items-center text-xs">
                         <span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5"></span> Out of Stock
@@ -156,7 +176,7 @@
                         @foreach($product->variants as $variant)
                             @php $isOOS = $variant->stock <= 0; @endphp
                             <label class="relative cursor-pointer">
-                                <input type="radio" name="product_variant_id" value="{{ $variant->id }}" class="peer sr-only" {{ $isOOS ? 'disabled' : '' }}>
+                                <input type="radio" name="product_variant_id" value="{{ $variant->id }}" class="peer sr-only" {{ $isOOS ? 'disabled' : '' }} x-model="selectedVariant">
                                 <div class="w-14 h-10 flex items-center justify-center border border-gray-200 rounded-md text-sm font-bold transition-all
                                             {{ $isOOS ? 'bg-gray-50 text-gray-300 line-through' : 'hover:border-black peer-checked:bg-black peer-checked:text-white peer-checked:border-green-500' }}">
                                     {{ $variant->size }}

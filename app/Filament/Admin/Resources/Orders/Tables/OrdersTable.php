@@ -77,7 +77,7 @@ class OrdersTable
                     ->url(fn (Order $record) => route('admin.invoices.print', $record))
                     ->openUrlInNewTab(), 
             ])
-            ->bulkActions([
+            ->bulkActions([ 
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
