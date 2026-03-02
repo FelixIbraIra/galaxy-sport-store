@@ -9,6 +9,7 @@ use App\Models\Category;
 
 class CategoryProduct extends Component
 {
+    public $sortBy = 'latest';
     use WithPagination;
 
     public $category;        // Kategori Utama Object
@@ -19,7 +20,8 @@ class CategoryProduct extends Component
 
     // 2. TAMBAHKAN INI: Agar Livewire membaca/menulis ke URL browser
     protected $queryString = [
-        'subSlug' => ['except' => '', 'as' => 'subcategory'] // di URL jadi ?subcategory=...
+        'subSlug' => ['except' => '', 'as' => 'subcategory'], // di URL jadi ?subcategory=...
+        'sortBy' => ['except' => 'latest'] 
     ];
 
     public function mount($category)
@@ -75,6 +77,14 @@ class CategoryProduct extends Component
             $products->whereHas('categories', function ($query) use ($allCategoryIds) {
                 $query->whereIn('categories.id', $allCategoryIds);
             });
+        }
+        
+        if ($this->sortBy === 'price_asc') {
+            $products->orderBy('base_price', 'asc');
+        } elseif ($this->sortBy === 'price_desc') {
+            $products->orderBy('base_price', 'desc');
+        } else {
+            $products->latest();
         }
 
         return view('livewire.category-product', [

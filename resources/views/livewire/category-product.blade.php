@@ -103,9 +103,8 @@
             @endforeach
         </div>
 
-        {{-- 4. JUDUL HASIL FILTER (TETAP SAMA + TARGET ID) --}}
-        {{-- 👇 Tambahkan id="products-section" dan class scroll-mt-24 --}}
-        <div id="products-section" class="mb-6 border-b pb-4 flex justify-between items-end scroll-mt-24">
+        {{-- 4. JUDUL HASIL FILTER & DROPDOWN SORTIR MEWAH --}}
+        <div id="products-section" class="mb-6 border-b pb-4 flex flex-col md:flex-row md:justify-between md:items-end gap-4 scroll-mt-24">
             <div>
                 <h2 class="font-montserrat text-2xl md:text-4xl font-extrabold uppercase text-gray-900">
                     {{ $activeChildId ? $children->find($activeChildId)->name : 'All Collection' }}
@@ -114,7 +113,70 @@
                     <button wire:click="selectCategory(null)" class="text-xs text-red-500 font-bold underline mt-1 md:hidden">Clear Filter</button>
                 @endif
             </div>
-            <p class="text-gray-500 text-sm md:text-base">{{ $products->total() }} items </p>
+            
+            {{-- Kotak Info Item & Sortir Mewah (AlpineJS + Livewire) --}}
+            <div class="flex items-center gap-4 w-full md:w-auto z-40">
+                <p class="text-gray-500 text-sm md:text-base hidden md:block whitespace-nowrap">{{ $products->total() }} items </p>
+                
+                {{-- Custom Alpine Dropdown --}}
+                <div x-data="{ open: false }" class="relative w-full md:w-60">
+                    {{-- Tombol Trigger --}}
+                    <button @click="open = !open" @click.away="open = false" type="button" 
+                            class="w-full flex justify-between items-center bg-white border-2 border-gray-100  rounded-full px-6 py-2.5 text-sm font-bold text-gray-800 transition-colors duration-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black">
+                        
+                        <span class="flex items-center gap-2">
+                            {{-- Ikon Filter/Sort --}}
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 text-gray-400"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21L21 17.25" /></svg>
+                            
+                            {{-- Teks Dinamis mengikuti pilihan --}}
+                            <span>
+                                @if($sortBy === 'latest') Latest Arrivals
+                                @elseif($sortBy === 'price_asc') Price: Low to High
+                                @elseif($sortBy === 'price_desc') Price: High to Low
+                                @endif
+                            </span>
+                        </span>
+                        
+                        {{-- Ikon Panah (Muter saat diklik) --}}
+                        <svg :class="open ? 'rotate-180' : ''" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4 transition-transform duration-300"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                    </button>
+
+                    {{-- Pop-up Menu Melayang --}}
+                    <div x-show="open"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0"
+                         x-transition:leave="transition ease-in duration-150"
+                         x-transition:leave-start="opacity-100 translate-y-0"
+                         x-transition:leave-end="opacity-0 translate-y-2"
+                         class="absolute right-0 mt-3 w-full bg-white border border-gray-100 rounded-2xl shadow-2xl z-50 overflow-hidden"
+                         style="display: none;">
+                        
+                        <div class="py-2">
+                            {{-- Opsi 1 --}}
+                            <button wire:click="$set('sortBy', 'latest')" @click="open = false" 
+                                    class="w-full text-left px-6 py-3 text-sm font-bold transition-colors flex items-center justify-between {{ $sortBy === 'latest' ? 'text-black bg-gray-50' : 'text-gray-400 hover:text-black hover:bg-gray-50' }}">
+                                Latest Arrivals
+                                @if($sortBy === 'latest') <span class="text-green-500">✔</span> @endif
+                            </button>
+                            
+                            {{-- Opsi 2 --}}
+                            <button wire:click="$set('sortBy', 'price_asc')" @click="open = false" 
+                                    class="w-full text-left px-6 py-3 text-sm font-bold transition-colors flex items-center justify-between {{ $sortBy === 'price_asc' ? 'text-black bg-gray-50' : 'text-gray-400 hover:text-black hover:bg-gray-50' }}">
+                                Price: Low to High
+                                @if($sortBy === 'price_asc') <span class="text-green-500">✔</span> @endif
+                            </button>
+                            
+                            {{-- Opsi 3 --}}
+                            <button wire:click="$set('sortBy', 'price_desc')" @click="open = false" 
+                                    class="w-full text-left px-6 py-3 text-sm font-bold transition-colors flex items-center justify-between {{ $sortBy === 'price_desc' ? 'text-black bg-gray-50' : 'text-gray-400 hover:text-black hover:bg-gray-50' }}">
+                                Price: High to Low
+                                @if($sortBy === 'price_desc') <span class="text-green-500">✔</span> @endif
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         {{-- 5. LIST PRODUK (TETAP SAMA SEPERTI YANG KAMU SUKA) --}}
@@ -138,7 +200,7 @@
                 </a>
             @empty
                 <div class="col-span-full py-20 text-center">
-                    <img src="https://i.pinimg.com/1200x/59/27/3f/59273fd2918b801b34d69fd03d42a03f.jpg" class="h-32 md:h-40 mx-auto mb-4 opacity-100">
+                    <img src="" class="h-32 md:h-40 mx-auto mb-4 opacity-100">
                     <h3 class="text-lg md:text-xl font-bold text-gray-400">Produk tidak ditemukan</h3>
                     <button wire:click="selectCategory(null)" class="mt-4 text-black border-b-2 border-black font-bold">Reset Filter</button>
                 </div>

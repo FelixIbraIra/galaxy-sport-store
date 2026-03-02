@@ -7,6 +7,7 @@ use App\Models\ProductVariant;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -20,15 +21,16 @@ class ProductVariantResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-cube';
     protected static ?string $navigationLabel = 'Cek Stok';
     protected static ?string $modelLabel = 'Stok Barang';
-    // protected static ?string $navigationGroup = 'Gudang';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                TextInput::make('name')
+                TextInput::make('product_name_display')
                     ->label('Nama Produk')
-                    ->disabled()
+                    ->formatStateUsing(fn ($record) => $record?->product?->name)
+                    ->disabled() // Kunci kotaknya
+                    ->dehydrated(false) // Mencegah Filament mengirim data ini ke database saat di-save
                     ->hidden(fn() => Auth::user()->role === 'admin'),
 
                 TextInput::make('size')
@@ -48,17 +50,17 @@ class ProductVariantResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('product.name')
+                TextColumn::make('product.name')
                     ->label('Produk')
                     ->searchable()
                     ->sortable(),
 
 
-                Tables\Columns\TextColumn::make('size')
+                TextColumn::make('size')
                     ->label('Size')
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('stock')
+                TextColumn::make('stock')
                     ->label('Sisa Stok')
                     ->sortable()
                     ->badge()

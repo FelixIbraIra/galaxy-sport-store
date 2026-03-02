@@ -17,12 +17,12 @@
         <div class="lg:col-span-2 space-y-8">
             
             {{-- 1. Order Header --}}
-            <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm flex flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <p class="text-sm text-gray-500">Order ID</p>
                     <h1 class="font-serif text-2xl font-bold text-galaxy-black">#{{ $order->id }}</h1>
                 </div>
-                <div class="text-right">
+                <div class="text-right ">
                     <p class="text-sm text-gray-500 mb-1">Date</p>
                     <p class="font-bold text-gray-800">{{ $order->created_at->format('d M Y, H:i') }} WIB</p>
                 </div>
