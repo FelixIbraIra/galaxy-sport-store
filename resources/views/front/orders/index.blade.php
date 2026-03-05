@@ -74,6 +74,25 @@
                                 <span class="px-3 py-1 rounded-full text-xs font-bold border {{ $statusClass }}">
                                     {{ ucfirst($order->status) }}
                                 </span>
+                                {{-- Keterangan Retur (Desktop) --}}
+                                @if($order->orderReturn)
+                                    @php
+                                        $retColor = match($order->orderReturn->status) {
+                                            'pending' => 'text-yellow-600 bg-yellow-50 border-yellow-200',
+                                            'approved' => 'text-green-600 bg-green-50 border-green-200',
+                                            'rejected' => 'text-red-600 bg-red-50 border-red-200',
+                                            default => 'text-gray-600 bg-gray-50 border-gray-200',
+                                        };
+                                        $retIcon = match($order->orderReturn->status) {
+                                            'pending' => '⏳', 'approved' => '✅', 'rejected' => '❌', default => '🔄',
+                                        };
+                                    @endphp
+                                    <div class="mt-2 block">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $retColor }}">
+                                            {{ $retIcon }} Retur {{ ucfirst($order->orderReturn->status) }}
+                                        </span>
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-6 py-5 text-center">
                                 <a href="{{ route('front.orders.show', $order->id) }}" 
@@ -118,6 +137,22 @@
                         <span class="px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-wide {{ $statusClassMobile }}">
                             {{ $order->status }}
                         </span>
+                        {{-- Keterangan Retur (Mobile) --}}
+                        @if($order->orderReturn)
+                            @php
+                                $retColorMob = match($order->orderReturn->status) {
+                                    'pending' => 'text-yellow-600 bg-yellow-50 border-yellow-200',
+                                    'approved' => 'text-green-600 bg-green-50 border-green-200',
+                                    'rejected' => 'text-red-600 bg-red-50 border-red-200',
+                                    default => 'text-gray-600 bg-gray-50 border-gray-200',
+                                };
+                            @endphp
+                            <div class="mt-1 flex justify-end">
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border {{ $retColorMob }}">
+                                    Retur {{ ucfirst($order->orderReturn->status) }}
+                                </span>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- 2. Baris Tengah: LIST PRODUK (LOOPING) --}}

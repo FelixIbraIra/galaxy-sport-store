@@ -2,14 +2,17 @@
 
 namespace App\Filament\Admin\Resources\Orders\Schemas;
 
-use Filament\Forms\Form; // <--- Pastikan ini Form
+use App\Models\Courier;
+use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Fieldset;
-use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Grid;
+use Filament\Forms\Form; 
 use Filament\Forms\Get;
+use Illuminate\Support\Str;
 
 class OrderForm
 {
@@ -41,22 +44,55 @@ class OrderForm
                                 Fieldset::make('Data Pengiriman')
                                     ->relationship('shipment') 
                                     ->schema([
-                                        TextInput::make('courier')
-                                            ->label('Kurir Ekspedisi')
-                                            ->placeholder('Contoh: JNE, J&T')
-                                            ->required(),
+                                        // Hidden field untuk memuaskan database yang butuh kolom 'courier'
+                                        Hidden::make('courier')
+                                            ->default('Kurir Internal'),
+
+                                        // SIHIR FILAMENT: Dropdown Kurir Pintar
+                                        Select::make('courier_id')
+                                            ->label('Tugaskan ke Kurir Internal')
+                                            ->options(function ($livewire) {
+                                                // 1. Ambil data pesanan dan alamat pembeli saat ini
+                                                $order = $livewire->getRecord();
+                                                $snapshot = $order ? $order->address_snapshot : '';
+
+                                                // 2. Ambil semua kurir yang sedang aktif
+                                                $couriers = Courier::with('user')->where('is_active', true)->get();
+
+                                                $matched = [];
+                                                $others = [];
+
+                                                // 3. Looping dan cocokkan area
+                                                foreach ($couriers as $courier) {
+                                                    $name = $courier->user->name ?? 'Tanpa Nama';
+                                                    $label = "{$name} - Area: {$courier->coverage_district}";
+
+                                                    // Jika kecamatan kurir ADA di dalam teks alamat pembeli (stripos = kebal huruf besar/kecil)
+                                                    if ($snapshot && $courier->coverage_district && stripos($snapshot, $courier->coverage_district) !== false) {
+                                                        $matched[$courier->user_id] = "⭐ {$label} (Terdekat/Sesuai Area)";
+                                                    } else {
+                                                        $others[$courier->user_id] = $label;
+                                                    }
+                                                }
+
+                                                // 4. Gabungkan (Yang cocok ditaruh di urutan paling atas)
+                                                return $matched + $others;
+                                            })
+                                            ->searchable()
+                                            ->required()
+                                            ->placeholder('Pilih Kurir Pengantar...'),
 
                                         TextInput::make('tracking_number')
-                                            ->label('Nomor Resi')
-                                            ->placeholder('Masukkan nomor resi')
+                                            ->label('Nomor Resi / ID Tugas')
+                                            // Auto-generate resi internal agar admin tidak perlu ngetik manual
+                                            ->default(fn() => 'GLX-' . strtoupper(Str::random(8))) 
                                             ->required(),
                                     ])
                                     ->visible(fn (Get $get, ?object $record) => 
-                                        in_array($get('status'), ['shipped', 'completed', 'on_delivery']) || 
+                                        in_array($get('status'), ['on_delivery', 'completed']) || 
                                         ($record && $record->shipment()->exists())
                                     ),
-
-                            ])->columnSpan(2),
+                                ])->columnSpan(2),
 
                         // --- KOLOM KANAN (Info Read-Only) ---
                         Section::make('Ringkasan Info')

@@ -12,7 +12,9 @@ class OrderController extends Controller
 {
     public function index()
     {
+        // Tambahkan 'orderReturn' ke dalam pemanggilan with()
         $orders = Order::where('user_id', Auth::id())
+            ->with(['items.productVariant.product', 'orderReturn']) 
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -47,11 +49,11 @@ class OrderController extends Controller
                     'first_name' => Auth::user()->name,
                     'email' => Auth::user()->email,
                 ],
-                // 👇 TAMBAHAN PENTING (Batas Waktu 60 Menit)
+                // 👇 TAMBAHAN PENTING (Batas Waktu 24 jam)
                 'expiry' => [
                     'start_time' => date('Y-m-d H:i:s O'), 
-                    'unit' => 'minutes', 
-                    'duration' => 1  
+                    'unit' => 'hours', 
+                    'duration' => 24  
                 ],
             ];
 

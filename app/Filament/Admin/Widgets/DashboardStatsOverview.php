@@ -132,6 +132,12 @@ class DashboardStatsOverview extends BaseWidget
                     ->descriptionIcon('heroicon-m-truck')
                     ->color('danger')
                     ->url(OrderResource::getUrl('index')),
+
+                Stat::make('Pesanan Sukses (Completed)', $filterOrderQuery('completed'))
+                    ->description('Telah diterima pelanggan')
+                    ->descriptionIcon('heroicon-m-truck')
+                    ->color('success')
+                    ->url(OrderResource::getUrl('index')),
                 
                 Stat::make('Sedang Dikirim', $filterOrderQuery('on_delivery'))
                     ->description('Dalam perjalanan ke pelanggan')

@@ -7,6 +7,8 @@ use App\Http\Controllers\Front\AddressController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Front\CatalogController;
 use App\Http\Controllers\Front\CartController;
+use App\Http\Controllers\Front\CourierController;
+use App\Http\Controllers\Front\OrderReturnController;
 
 // --- ROUTE KERANJANG BELANJA (CART) ---
 
@@ -33,10 +35,19 @@ Route::middleware('auth')->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
     Route::get('/address/create', [AddressController::class, 'create'])->name('address.create');
     Route::post('/address/store', [AddressController::class, 'store'])->name('address.store');
+    Route::get('/address/{address}/edit', [AddressController::class, 'edit'])->name('address.edit');
+    Route::put('/address/{address}', [AddressController::class, 'update'])->name('address.update');
+    Route::delete('/address/{address}', [AddressController::class, 'destroy'])->name('address.destroy');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{id}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('/my-orders', [OrderController::class, 'index'])->name('front.orders.index');
     Route::get('/my-orders/{id}', [OrderController::class, 'show'])->name('front.orders.show');
+    // PORTAL KURIR
+    Route::get('/courier-dashboard', [CourierController::class, 'dashboard'])->name('courier.dashboard');
+    Route::post('/courier/complete/{shipment}', [CourierController::class, 'completeDelivery'])->name('courier.complete');
+
+    // Pengajuan Retur Pesanan
+    Route::post('/orders/{order}/return', [OrderReturnController::class, 'store'])->name('orders.return');
 
 });
 Route::get('/product/{slug}', [CatalogController::class, 'product'])

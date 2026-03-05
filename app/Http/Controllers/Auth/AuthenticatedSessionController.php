@@ -25,20 +25,37 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-// 1. Tangkap Session ID (Guest) SEBELUM sistem melakukan login
+        // 1. Tangkap Session ID (Guest) SEBELUM sistem melakukan login
         $oldSessionId = $request->session()->getId();
 
         // 2. Lakukan verifikasi email & password (Login)
         $request->authenticate();
 
-        // 3. PANGGIL FUNGSI SULAP KERANJANG DI SINI
+       // 3. PANGGIL FUNGSI SULAP KERANJANG DI SINI
         $this->mergeCart($oldSessionId, Auth::user());
 
         // 4. Hancurkan Session ID lama (Regenerasi keamanan Breeze)
         $request->session()->regenerate();
 
+        // 5. SATPAM PINTAR (LOGIKA REDIRECT KURIR)
+        if (Auth::user()->role === 'courier') {
+            return redirect()->route('courier.dashboard');
+        }
+
+        // 6. SMART REDIRECT PEMBELI (GUEST TO CHECKOUT)
+        // Cek apakah user punya keranjang yang ada isinya
+        $userCart = Cart::with('items')->where('user_id', Auth::id())->first();
+        
+        if ($userCart && $userCart->items->count() > 0) {
+            // Jika punya barang di keranjang, langsung arahkan ke Checkout!
+            return redirect()->route('checkout.index');
+        }
+
+        // Jika keranjang kosong, kembalikan ke Home atau halaman yang sebelumnya ingin dituju
         return redirect()->intended(route('home', absolute: false));
     }
+    
+    
 
     /**
      * Fungsi Khusus Penggabungan Keranjang

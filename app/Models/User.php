@@ -72,6 +72,11 @@ class User extends Authenticatable implements HasAvatar
         return $this->hasMany(Address::class);
     }
 
+    public function courier()
+    {
+        return $this->hasOne(Courier::class);
+    }
+
     public function cart()
     {
         return $this->hasOne(Cart::class);

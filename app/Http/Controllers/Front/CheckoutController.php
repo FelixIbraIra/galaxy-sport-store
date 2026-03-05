@@ -10,6 +10,7 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
+
 use App\Models\Address;
 
 
@@ -58,7 +59,7 @@ public function index()
         try {
             // Ambil data alamat lengkap untuk snapshot
             $address     = Address::findOrFail($request->address_id);
-            $fullAddress = "{$address->receiver_name} | {$address->phone} | {$address->address_detail}, {$address->city}, {$address->postal_code}";
+            $fullAddress = "{$address->receiver_name} | {$address->phone} | {$address->address_detail}, Kec. {$address->district}, Kota {$address->city}, {$address->postal_code}";
 
             // Hitung Subtotal
             $subtotal = $cart->items->sum(function($item) {

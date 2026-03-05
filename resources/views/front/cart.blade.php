@@ -156,6 +156,14 @@
                         <a href="{{ route('register') }}" class="block w-full bg-galaxy-black text-white text-center py-4 rounded-full font-bold uppercase tracking-wide hover:bg-gray-800 transition">
                             Register to Checkout
                         </a>
+                        
+                        {{-- Opsi A: Link Sederhana & Elegan --}}
+                        <div class="mt-4 text-center">
+                            <span class="text-sm text-gray-500">Already have an account?</span>
+                            <a href="{{ route('login') }}" class="text-sm font-bold text-galaxy-black hover:text-galaxy-gold underline transition ml-1">
+                                Log in here
+                            </a>
+                        </div>
                     @endauth
 
                     {{-- <div class="mt-6 flex justify-center gap-4 opacity-50 grayscale">

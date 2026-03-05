@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class Shipment extends Model
 {
@@ -15,6 +16,9 @@ class Shipment extends Model
         'tracking_number',
         'shipped_at',
         'delivered_at',
+        'courier_id',
+        'proof_of_delivery',
+        'delivery_notes',
     ];
 
     protected $casts = [
@@ -29,6 +33,10 @@ class Shipment extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+        public function courierUser()
+    {
+        return $this->belongsTo(User::class, 'courier_id');
     }
 }
 

@@ -1,9 +1,11 @@
 <nav x-data="{ openGuestMenu: false }" class="bg-white border-b border-gray-100 sticky top-0 z-50">
     
-    {{-- LOGIKA HITUNG KERANJANG --}}
+{{-- LOGIKA HITUNG KERANJANG & CEK KURIR --}}
     @php
         $cartCount = 0;
-        if(Auth::check()){
+        $isCourier = Auth::check() && Auth::user()->role === 'courier';
+        
+        if(Auth::check() && !$isCourier){
             $myCart = \App\Models\Cart::where('user_id', Auth::id())->first();
             if($myCart){
                 $cartCount = $myCart->items->count();
@@ -23,7 +25,9 @@
                 {{-- Di HP teksnya 'GALAXY' saja biar hemat tempat, atau font dikecilin --}}
                 <span class="text-xl md:text-2xl">GALAXY<span class="text-galaxy-gold">STORE</span></span>
             </a>
+            @if (!$isCourier)
             <livewire:front.search-navbar />
+            @endif
             {{-- =========================================================
                  2. MENU DESKTOP (Tengah - Hanya muncul di Laptop)
                ========================================================= --}}
@@ -31,6 +35,7 @@
                 <a href="{{ route('home') }}" class="text-sm font-bold uppercase tracking-wide {{ request()->routeIs('home') ? 'text-galaxy-gold' : 'text-galaxy-black hover:text-galaxy-gold' }}">Home</a>
                 
                 {{-- Cart Desktop --}}
+                @if(!$isCourier)
                 <a href="{{ route('cart.index') }}" class="relative text-sm font-bold uppercase tracking-wide group {{ request()->routeIs('cart.index') ? 'text-galaxy-gold' : 'text-galaxy-black hover:text-galaxy-gold' }}">
                     Cart
                     @if($cartCount > 0)
@@ -39,7 +44,8 @@
                         </span>
                     @endif
                 </a>
-
+                
+                @endif
                 @auth
                     <a href="{{ route('front.orders.index') }}" class="text-sm font-bold uppercase tracking-wide {{ request()->routeIs('front.orders*') ? 'text-galaxy-gold' : 'text-galaxy-black hover:text-galaxy-gold' }}">My Orders</a>
                     
@@ -66,6 +72,7 @@
             <div class="flex items-center gap-1 md:hidden">
                 
                 {{-- B. ICON CART (Dengan Badge Merah) --}}
+                @if(!$isCourier)
                 <a href="{{ route('cart.index') }}" class="relative p-2 text-gray-600 hover:text-black transition">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
@@ -85,6 +92,7 @@
                 </svg>
                 </a>
                 @endauth
+                @endif
 
                 {{-- D. ICON PROFILE (Logic Beda Guest vs Auth) --}}
                 <div class="relative">

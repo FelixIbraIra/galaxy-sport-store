@@ -20,37 +20,65 @@
             {{-- KOLOM KIRI: ALAMAT & PENGIRIMAN (2/3 Layar) --}}
             <div class="lg:col-span-2 space-y-8">
                 
-                {{-- SECTION 1: Shipping Address --}}
-                <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                    <div class="flex justify-between items-center mb-6">
-                        <h2 class="font-serif text-xl font-bold text-galaxy-black">Shipping Information</h2>
-                        <a href="{{ route('address.create') }}" class="text-sm font-bold text-galaxy-gold hover:underline">+ New Address</a>
+                {{-- SECTION 1: Shipping Address (With Alpine.js Mobile Dropdown) --}}
+                @php
+                    // Cari ID alamat default untuk inisialisasi Alpine
+                    $defaultAddressId = $addresses->where('is_default', true)->first()->id ?? ($addresses->first()->id ?? '');
+                @endphp
+
+                <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm" 
+                     x-data="{ 
+                        expanded: false, 
+                        selectedAddress: '{{ $defaultAddressId }}' 
+                     }">
+                     
+                    <div class="flex justify-between items-center mb-6 border-b border-gray-100 pb-4 md:border-0 md:pb-0">
+                        <h2 class="font-serif text-lg md:text-xl font-bold text-galaxy-black">Shipping Info</h2>
+                        
+                        <div class="flex items-center gap-2 md:gap-4">
+                            {{-- Tombol Ubah Alamat (Mobile Only) --}}
+                            @if($addresses->count() > 1)
+                            <button type="button" @click="expanded = !expanded" 
+                                    class="md:hidden text-[10px] font-bold uppercase tracking-wide border border-galaxy-black text-galaxy-black px-2 py-1.5 rounded hover:bg-galaxy-black hover:text-white transition">
+                                <span x-text="expanded ? 'CLOSE' : 'CHANGE'"></span>
+                            </button>
+                            @endif
+                            
+                            {{-- Link New Address (Sekarang Sejajar di HP & Laptop) --}}
+                            <a href="{{ route('address.create', ['from' => 'checkout']) }}" class="text-[10px] md:text-sm font-bold text-galaxy-gold hover:underline whitespace-nowrap">
+                                + New Address
+                            </a>
+                        </div>
                     </div>
 
                     @if($addresses->isEmpty())
                         {{-- Empty State Alamat --}}
                         <div class="text-center py-8 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50">
                             <p class="text-gray-500 mb-4">Kamu belum memiliki alamat pengiriman.</p>
-                            <a href="{{ route('address.create') }}" class="inline-block bg-galaxy-black text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-galaxy-gold hover:text-black transition">
+                            <a href="{{ route('address.create', ['from' => 'checkout']) }}" class="inline-block bg-galaxy-black text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-galaxy-gold hover:text-black transition">
                                 Tambah Alamat Sekarang
                             </a>
                         </div>
                     @else
-                        {{-- Grid Pilihan Alamat (Card Style) --}}
+
+                        {{-- Grid Pilihan Alamat --}}
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             @foreach($addresses as $address)
-                                <label class="relative cursor-pointer group">
-                                    {{-- Radio Button Tersembunyi --}}
+                                <label class="relative cursor-pointer group transition-all duration-300"
+                                       {{-- LOGIKA ALPINE: Jika tidak expanded DAN bukan yang dipilih = Sembunyikan di Mobile, Muncul di Desktop --}}
+                                       :class="!expanded && selectedAddress != '{{ $address->id }}' ? 'hidden md:block' : 'block'">
+                                       
+                                    {{-- Radio Button Tersembunyi (Terikat ke x-model) --}}
                                     <input type="radio" name="address_id" value="{{ $address->id }}" 
                                            class="peer sr-only" 
-                                           {{ $address->is_default ? 'checked' : '' }} required>
+                                           x-model="selectedAddress" required>
                                     
                                     {{-- Tampilan Kartu --}}
-                                    <div class="h-full p-5 rounded-xl border-2 border-gray-200 transition-all duration-200 
-                                                hover:border-gray-400 
+                                    <div class="h-full p-5 rounded-xl border-2 transition-all duration-200 
+                                                border-gray-200 hover:border-gray-400 
                                                 peer-checked:border-galaxy-black peer-checked:bg-gray-50 peer-checked:shadow-md">
                                         
-                                        {{-- Ikon Centang (Muncul jika dipilih) --}}
+                                        {{-- Ikon Centang --}}
                                         <div class="absolute top-4 right-4 opacity-0 peer-checked:opacity-100 text-galaxy-black transition">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
                                         </div>

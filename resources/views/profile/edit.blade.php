@@ -131,7 +131,7 @@
                     <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
                         <div class="flex justify-between items-center mb-6">
                             <h2 class="text-xl font-bold">Saved Addresses</h2>
-                            <button class="text-sm font-bold text-galaxy-gold hover:text-black hover:underline">+ Add New Address</button>
+                            <button class="text-sm font-bold text-galaxy-gold hover:text-black hover:underline"><a href="{{ route('address.create', ['from' => 'profile']) }}">+ Add New Address</a></button>
                         </div>
 
                         {{-- Loop Addresses --}}
@@ -151,10 +151,15 @@
                                                 {{ $address->address_detail }}, {{ $address->city }}, {{ $address->postal_code }}
                                             </p>
                                         </div>
-                                        <div class="flex gap-3 text-sm font-bold">
-                                            <button class="text-gray-400 hover:text-black">Edit</button>
-                                            <button class="text-red-400 hover:text-red-600">Delete</button>
-                                        </div>
+                                    <div class="flex gap-3 text-sm font-bold mt-3 md:mt-0">
+                                        <a href="{{ route('address.edit', [$address->id, 'from' => 'profile']) }}" class="text-gray-400 hover:text-black">Edit</a>
+                                        
+                                        <form action="{{ route('address.destroy', $address->id) }}" method="POST" onsubmit="return confirm('Hapus alamat ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-red-400 hover:text-red-600">Delete</button>
+                                        </form>
+                                    </div>
                                     </div>
                                 @endforeach
                             @else

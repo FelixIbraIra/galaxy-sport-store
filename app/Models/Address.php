@@ -21,6 +21,7 @@ class Address extends Model
         'province_id',
         'postal_code',
         'is_default',
+        'district', 
     ];
 
     /**
