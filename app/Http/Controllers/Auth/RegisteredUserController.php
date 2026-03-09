@@ -58,7 +58,11 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        // Redirect ke Checkout
-        return redirect(route('checkout.index', absolute: false));
+        // REDIRECT CERDAS BERDASARKAN SUMBER
+        if ($request->from === 'cart') {
+            return redirect()->route('checkout.index');
+        }
+
+        return redirect()->route('home');
     }
 }

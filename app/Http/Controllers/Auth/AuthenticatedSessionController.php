@@ -42,17 +42,12 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('courier.dashboard');
         }
 
-        // 6. SMART REDIRECT PEMBELI (GUEST TO CHECKOUT)
-        // Cek apakah user punya keranjang yang ada isinya
-        $userCart = Cart::with('items')->where('user_id', Auth::id())->first();
-        
-        if ($userCart && $userCart->items->count() > 0) {
-            // Jika punya barang di keranjang, langsung arahkan ke Checkout!
+        // 6. REDIRECT CERDAS BERDASARKAN SUMBER (PARAMETER 'from')
+        if ($request->from === 'cart') {
             return redirect()->route('checkout.index');
         }
 
-        // Jika keranjang kosong, kembalikan ke Home atau halaman yang sebelumnya ingin dituju
-        return redirect()->intended(route('home', absolute: false));
+        return redirect()->route('home');
     }
     
     

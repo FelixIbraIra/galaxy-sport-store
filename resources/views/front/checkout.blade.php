@@ -14,7 +14,10 @@
 
     <form action="{{ route('checkout.store') }}" method="POST">
         @csrf
-        
+        {{-- Bawa ID barang yang dipilih ke Controller Store --}}
+        @foreach($selectedItems as $itemId)
+            <input type="hidden" name="selected_items[]" value="{{ $itemId }}">
+        @endforeach
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
             
             {{-- KOLOM KIRI: ALAMAT & PENGIRIMAN (2/3 Layar) --}}

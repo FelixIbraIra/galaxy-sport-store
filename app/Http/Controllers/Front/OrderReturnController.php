@@ -13,7 +13,7 @@ class OrderReturnController extends Controller
 {
     public function store(Request $request, Order $order)
     {
-        // 1. Validasi Keamanan: Pastikan ini pesanan miliknya dan statusnya completed
+        // 1. Validasi Keamanan (Kepemilikan & Status)
         if ($order->user_id !== Auth::id() || $order->status !== 'completed') {
             abort(403, 'Akses ditolak atau pesanan belum selesai.');
         }
@@ -23,7 +23,7 @@ class OrderReturnController extends Controller
             return back()->with('error', 'Anda sudah mengajukan retur untuk pesanan ini.');
         }
 
-        // 3. Validasi Limitasi Waktu (Maksimal 3 Hari dari waktu delivered_at)
+        // 3. Validasi Limitasi Waktu (Maksimal 3 Hari)
         if ($order->shipment && $order->shipment->delivered_at) {
             $deliveredAt = Carbon::parse($order->shipment->delivered_at);
             if (now()->diffInDays($deliveredAt) > 3) {
@@ -33,23 +33,55 @@ class OrderReturnController extends Controller
             return back()->with('error', 'Data pengiriman tidak valid.');
         }
 
-        // 4. Validasi Form (Maksimal 20MB, format gambar atau video mp4)
+        // 4. Validasi Form Super Ketat (Array Barang & Array File)
         $request->validate([
             'reason' => 'required|string|min:10',
-            'proof_file' => 'required|file|mimes:jpeg,png,jpg,mp4|max:20480', 
+            'return_items' => 'required|array|min:1', // Minimal pilih 1 barang
+            'return_items.*' => 'exists:order_items,id',
+            'return_qty' => 'required|array',
+            'proof_files' => 'required|array|min:1|max:5', // Minimal 1 file, Maksimal 5 file
+            'proof_files.*' => 'file|mimes:jpeg,png,jpg,mp4|max:20480', 
+        ], [
+            'return_items.required' => 'Anda harus memilih minimal satu produk untuk diretur.',
+            'proof_files.max' => 'Anda tidak boleh mengunggah lebih dari 5 file bukti.',
         ]);
 
-        // 5. Simpan File Bukti
-        $proofPath = $request->file('proof_file')->store('returns', 'public');
+        // 5. Verifikasi Kuantitas (Security Check agar user tidak meretur 10 pcs jika hanya beli 2)
+        foreach($request->return_items as $itemId) {
+            $orderItem = $order->items->where('id', $itemId)->first();
+            $requestedQty = $request->return_qty[$itemId] ?? 0;
+            
+            if($requestedQty < 1 || $requestedQty > $orderItem->quantity) {
+                return back()->with('error', 'Jumlah retur tidak valid untuk produk: ' . $orderItem->productVariant->product->name);
+            }
+        }
 
-        // 6. Simpan ke Database
-        OrderReturn::create([
+        // 6. Proses Upload Multi-File
+        $proofPaths = [];
+        if ($request->hasFile('proof_files')) {
+            foreach ($request->file('proof_files') as $file) {
+                // Simpan setiap file dan masukkan path-nya ke dalam array
+                $proofPaths[] = $file->store('returns', 'public');
+            }
+        }
+
+        // 7. Simpan Induk Retur ke Database
+        $orderReturn = OrderReturn::create([
             'order_id' => $order->id,
             'user_id' => Auth::id(),
             'reason' => $request->reason,
-            'proof_file' => $proofPath,
+            'proof_file' => $proofPaths, // Otomatis menjadi JSON/Array karena $casts di Model
             'status' => 'pending',
         ]);
+
+        // 8. Simpan Detail Barang yang Diretur
+        foreach($request->return_items as $itemId) {
+            \App\Models\OrderReturnItem::create([
+                'order_return_id' => $orderReturn->id,
+                'order_item_id' => $itemId,
+                'quantity' => $request->return_qty[$itemId],
+            ]);
+        }
 
         return back()->with('success', 'Pengajuan retur berhasil dikirim. Menunggu konfirmasi Admin.');
     }

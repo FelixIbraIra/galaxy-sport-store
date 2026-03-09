@@ -27,20 +27,34 @@
     @else
         {{-- TAMPILAN ISI (SPLIT VIEW) --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+            {{-- FORM RAHASIA UNTUK CHECKOUT SEBAGIAN --}}
+            <form action="{{ route('checkout.index') }}" method="GET" id="checkout-form" hidden ></form>
             
             {{-- KOLOM KIRI: DAFTAR ITEM (Mengambil 2 Bagian) --}}
             <div class="bg-gray-50 lg:col-span-2 space-y-6 rounded-2xl p-6 border border-gray-200">
                 
-                {{-- Header Tabel (Hanya visual garis) --}}
-                <div class="hidden md:flex justify-between pb-4 border-b border-gray-200 text-xs font-bold text-gray-400 uppercase tracking-wider">
-                    <span>Product</span>
-                    <span class="pr-12">Total</span>
+                {{-- Header Tabel & Tombol Pilih Semua --}}
+                <div class="flex justify-between items-center pb-4 border-b border-gray-200 mb-2">
+                    <label class="flex items-center gap-3 cursor-pointer group ">
+                        <input type="checkbox" id="select-all" checked
+                               class="w-5 h-5 rounded border-gray-300 text-galaxy-black focus:ring-galaxy-gold cursor-pointer transition"
+                               onchange="toggleAllCheckboxes(this)">
+                        <span class="text-sm font-bold text-galaxy-black group-hover:text-galaxy-gold transition">Pilih Semua</span>
+                    </label>
+                    <div class="hidden md:block text-xs font-bold text-gray-400 uppercase tracking-wider pr-12">
+                        Total Harga
+                    </div>
                 </div>
 
                 {{-- Loop Item Cart --}}
                 @foreach($cartItems as $item)
-                <div class="flex flex-col md:flex-row gap-6 items-start md:items-center pb-6 border-b border-gray-100 last:border-0">
-                    
+                <div class="flex flex-col md:flex-row gap-6 items-start md:items-center pb-6 border-b border-gray-400 last:border-0">
+                    {{-- 0. Checkbox Item --}}
+                    <div class="flex items-center h-full">
+                        <input type="checkbox" name="selected_items[]" value="{{ $item->id }}" form="checkout-form" 
+                               class="item-checkbox w-5 h-5 rounded border-gray-300 text-galaxy-black focus:ring-galaxy-gold cursor-pointer transition"
+                               data-price="{{ $item->price * $item->quantity }}" onchange="calculateCartTotal()" checked>
+                    </div>
                     {{-- 1. Gambar Produk --}}
                     <a href="{{ route('product.detail', $item->productVariant->product->slug) }}" class="shrink-0">
                         <div class="w-24 h-24 bg-white-100 rounded-xl overflow-hidden border border-gray-200">
@@ -119,7 +133,6 @@
                             </button>
                         </form>
                     </div>
-
                 </div>
                 @endforeach
             </div>
@@ -131,7 +144,7 @@
                     
                     <div class="space-y-4 mb-6 text-sm">
                         <div class="flex justify-between text-gray-600">
-                            <span>Subtotal</span>
+                            <span>Subtotal (semua produk)</span>
                             <span>Rp {{ number_format($total) }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600">
@@ -143,24 +156,25 @@
                     <div class="border-t border-gray-200 pt-4 mb-8">
                         <div class="flex justify-between items-end">
                             <span class="font-bold text-lg">Total</span>
-                            <span class="font-bold text-2xl text-galaxy-black">Rp {{ number_format($total) }}</span>
+                            <span id="cart-total" class="font-bold text-2xl text-galaxy-black">Rp {{ number_format($total) }}</span>
                         </div>
                         <p class="text-xs text-gray-400 mt-1">Include Taxes</p>
                     </div>
 
                     @auth
-                        <a href="{{ route('checkout.index') }}" class="block w-full bg-galaxy-gold text-galaxy-black text-center py-4 rounded-full font-bold uppercase tracking-wide hover:bg-black hover:text-white transition duration-300 shadow-lg shadow-yellow-500/20">
-                            Checkout Now
-                        </a>
+                        <button type="submit" form="checkout-form" class="block w-full bg-galaxy-gold text-galaxy-black text-center py-4 rounded-full font-bold uppercase tracking-wide hover:bg-black hover:text-white transition duration-300 shadow-lg shadow-yellow-500/20">
+                            Checkout Selected
+                        </button>
                     @else
-                        <a href="{{ route('register') }}" class="block w-full bg-galaxy-black text-white text-center py-4 rounded-full font-bold uppercase tracking-wide hover:bg-gray-800 transition">
+                        {{-- Tombol Register --}}
+                        <a href="{{ route('register', ['from' => 'cart']) }}" class="block w-full bg-galaxy-black text-white text-center py-4 rounded-full font-bold uppercase tracking-wide hover:bg-gray-800 transition">
                             Register to Checkout
                         </a>
                         
-                        {{-- Opsi A: Link Sederhana & Elegan --}}
+                        {{-- Link Login --}}
                         <div class="mt-4 text-center">
                             <span class="text-sm text-gray-500">Already have an account?</span>
-                            <a href="{{ route('login') }}" class="text-sm font-bold text-galaxy-black hover:text-galaxy-gold underline transition ml-1">
+                            <a href="{{ route('login', ['from' => 'cart']) }}" class="text-sm font-bold text-galaxy-black hover:text-galaxy-gold underline transition ml-1">
                                 Log in here
                             </a>
                         </div>
@@ -178,4 +192,40 @@
         </div>
     @endif
 </div>
+<script>
+    // Fungsi 1: Saat kotak "Pilih Semua" diklik
+    function toggleAllCheckboxes(source) {
+        let checkboxes = document.querySelectorAll('.item-checkbox');
+        checkboxes.forEach(function(box) {
+            box.checked = source.checked; // Samakan semua kotak dengan kotak Pilih Semua
+        });
+        calculateCartTotal(); // Hitung ulang total harganya
+    }
+
+    // Fungsi 2: Hitung Total (dan Sinkronisasi Pilih Semua)
+    function calculateCartTotal() {
+        let total = 0;
+        let allCheckboxes = document.querySelectorAll('.item-checkbox');
+        let checkedBoxes = document.querySelectorAll('.item-checkbox:checked');
+        let selectAllBox = document.getElementById('select-all');
+        
+        // Hitung harga dari yang dicentang
+        checkedBoxes.forEach(function(box) {
+            total += parseInt(box.getAttribute('data-price'));
+        });
+
+        // Format angka ke format Rupiah
+        let formattedTotal = 'Rp ' + new Intl.NumberFormat('id-ID').format(total);
+        
+        // Update tampilan teks Total
+        if(document.getElementById('cart-total')) {
+            document.getElementById('cart-total').innerText = formattedTotal;
+        }
+
+        // LOGIKA SINKRONISASI: Jika jumlah yang dicentang sama dengan total barang, centang "Pilih Semua"
+        if(selectAllBox) {
+            selectAllBox.checked = (allCheckboxes.length === checkedBoxes.length && allCheckboxes.length > 0);
+        }
+    }
+</script>
 @endsection

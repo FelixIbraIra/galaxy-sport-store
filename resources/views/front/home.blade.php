@@ -227,9 +227,9 @@
         </div>
     @endif
     
-    <div class="mt-12 flex justify-center">
+    {{-- <div class="mt-12 flex justify-center">
         {{ $products->links() }}
-    </div>
+    </div> --}}
 </section>
 
 {{-- Script Slider --}}

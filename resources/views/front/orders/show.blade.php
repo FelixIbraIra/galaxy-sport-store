@@ -178,15 +178,15 @@
                                 
                                 @if($hasReturn->status == 'pending')
                                     <span class="inline-block bg-yellow-100 text-yellow-700 font-bold px-3 py-1.5 rounded-full text-xs border border-yellow-200">
-                                        ⏳ Menunggu Konfirmasi Admin
+                                        ⏳ Waiting for Approval
                                     </span>
                                 @elseif($hasReturn->status == 'approved')
                                     <span class="inline-block bg-green-100 text-green-700 font-bold px-3 py-1.5 rounded-full text-xs border border-green-200">
-                                        ✅ Retur Disetujui
+                                        ✅ Retur Approved
                                     </span>
                                 @elseif($hasReturn->status == 'rejected')
                                     <span class="inline-block bg-red-100 text-red-700 font-bold px-3 py-1.5 rounded-full text-xs border border-red-200">
-                                        ❌ Retur Ditolak
+                                        ❌ Retur Cancelled
                                     </span>
                                     @if($hasReturn->admin_notes)
                                         <div class="mt-3 bg-white p-3 rounded-lg border border-red-100">
@@ -202,10 +202,10 @@
                             <button @click="openReturnModal = true" type="button" class="w-full bg-white border-2 border-galaxy-black text-galaxy-black font-bold py-3 rounded-xl hover:bg-galaxy-black hover:text-white transition duration-300">
                                 AJUKAN RETUR
                             </button>
-                            <p class="text-[10px] text-center text-gray-400 mt-2 font-medium">Batas waktu retur: <span class="text-galaxy-black">{{ 3 - $daysPassed }} hari lagi</span></p>
+                            <p class="text-[10px] text-center text-gray-400 mt-2 font-medium">Batas waktu retur: <span class="text-galaxy-black">{{floor( 3 - $daysPassed) }} hari lagi</span></p>
 
                             {{-- MODAL POP-UP FORM RETUR --}}
-                            <div x-show="openReturnModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+                            <div x-show="openReturnModal" style="display: none;" class="fixed inset-0 z-9999 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
                                 <div @click.away="openReturnModal = false" 
                                      x-transition:enter="transition ease-out duration-300"
                                      x-transition:enter-start="opacity-0 translate-y-8"
@@ -220,8 +220,48 @@
                                     <form action="{{ route('orders.return', $order->id) }}" method="POST" enctype="multipart/form-data">
                                         @csrf
                                         
-                                        <div class="mb-5 bg-yellow-50 p-4 rounded-2xl border border-yellow-100 text-xs text-yellow-700 leading-relaxed">
-                                            <strong>Syarat & Ketentuan:</strong> Jelaskan detail kerusakan atau kesalahan produk. Wajib melampirkan foto atau video bukti *unboxing*/kerusakan.
+                                        <div class="mb-5 bg-yellow-50 p-4 rounded-xl border border-yellow-100 text-xs text-yellow-700 leading-relaxed">
+                                            <strong>Syarat & Ketentuan:</strong> Pilih produk yang ingin diretur beserta jumlahnya. Wajib melampirkan foto/video bukti kerusakan (Maks. 5 File).
+                                        </div>
+
+                                        {{-- BARU: DAFTAR PRODUK UNTUK DIRETUR SEBAGIAN --}}
+                                        <div class="mb-4">
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Pilih Produk & Jumlah</label>
+                                            <div class="space-y-3 max-h-48 overflow-y-auto pr-2 custom-scrollbar border border-gray-100 p-2 rounded-xl bg-gray-50/50">
+                                                
+                                                @foreach($order->items as $item)
+                                                <div class="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-200 shadow-sm hover:border-galaxy-gold transition">
+                                                    
+                                                    <div class="flex items-center gap-3">
+                                                        {{-- Checkbox --}}
+                                                        <input type="checkbox" name="return_items[]" value="{{ $item->id }}" 
+                                                               id="item-{{ $item->id }}" 
+                                                               class="w-5 h-5 rounded border-gray-300 text-galaxy-black focus:ring-galaxy-gold cursor-pointer"
+                                                               onchange="
+                                                                    let qtyInput = document.getElementById('qty-{{ $item->id }}');
+                                                                    qtyInput.disabled = !this.checked; 
+                                                                    if(!this.checked) qtyInput.value = ''; 
+                                                                    else qtyInput.value = '1';
+                                                               ">
+                                                        
+                                                        <label for="item-{{ $item->id }}" class="text-sm font-bold text-galaxy-black cursor-pointer leading-tight">
+                                                            {{ $item->productVariant->product->name }} <br>
+                                                            <span class="text-xs text-gray-500 font-normal">
+                                                                Size: {{ $item->productVariant->size }} | Maks: <span class="font-bold text-black">{{ $item->quantity }} pcs</span>
+                                                            </span>
+                                                        </label>
+                                                    </div>
+
+                                                    {{-- Input QTY --}}
+                                                    <div>
+                                                        <input type="number" name="return_qty[{{ $item->id }}]" id="qty-{{ $item->id }}" 
+                                                               min="1" max="{{ $item->quantity }}" disabled placeholder="Qty"
+                                                               class="w-16 text-center text-sm border-gray-300 rounded-lg focus:ring-galaxy-black focus:border-galaxy-black disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed">
+                                                    </div>
+                                                </div>
+                                                @endforeach
+
+                                            </div>
                                         </div>
 
                                         <div class="mb-4">
@@ -230,11 +270,74 @@
                                                       class="w-full border-gray-200 rounded-xl focus:ring-black focus:border-black text-sm"></textarea>
                                         </div>
 
-                                        <div class="mb-6">
-                                            <label class="block text-sm font-bold text-gray-700 mb-2">Upload Bukti (Foto/Video)</label>
-                                            <input type="file" name="proof_file" accept="image/jpeg,image/png,image/jpg,video/mp4" required
-                                                   class="w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-5 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-gray-100 file:text-galaxy-black hover:file:bg-gray-200 transition cursor-pointer">
-                                            <p class="text-[10px] text-red-500 mt-2">*Maksimal 20MB. Format yang didukung: JPG, PNG, MP4.</p>
+                                        {{-- BARU: KOMPONEN UPLOAD FILE DINAMIS ALPINE.JS --}}
+                                        <div class="mb-6" x-data="returnFileUpload()">
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Upload Bukti (Maks. 5 File)</label>
+                                            
+                                            {{-- Input Asli (Hidden, yang dikirim ke Controller saat Submit) --}}
+                                            <input type="file" name="proof_files[]" x-ref="realFileInput" multiple class="hidden">
+                                            
+                                            {{-- Input Palsu (Hidden, hanya untuk trigger membuka jendela file) --}}
+                                            <input type="file" x-ref="dummyInput" accept="image/jpeg,image/png,image/jpg,video/mp4" multiple class="hidden" @change="addFiles($event)">
+
+                                            {{-- Tombol Custom (Berubah Teks Sesuai Jumlah File) --}}
+                                            <button type="button" @click="$refs.dummyInput.click()" 
+                                                    x-show="files.length < 5"
+                                                    class="w-full border-2 border-dashed border-gray-300 rounded-xl py-6 flex flex-col items-center justify-center hover:bg-gray-50 hover:border-galaxy-black transition cursor-pointer group mb-2">
+                                                
+                                                <svg class="w-8 h-8 text-gray-400 group-hover:text-galaxy-black mb-2 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                                </svg>
+                                                
+                                                <span class="text-sm font-bold text-galaxy-black" x-text="files.length > 0 ? 'Tambah Bukti Lainnya' : 'Pilih Foto/Video Bukti'"></span>
+                                                <span class="text-[10px] text-gray-400 mt-1" x-text="files.length + '/5 File Terpilih'"></span>
+                                            </button>
+
+                                            {{-- Pesan Peringatan Jika Kuota Penuh --}}
+                                            <div x-show="files.length >= 5" style="display: none;" class="w-full bg-red-50 border border-red-100 rounded-xl p-3 text-center mb-2">
+                                                <p class="text-xs font-bold text-red-600">Batas maksimal (5 file) telah tercapai.</p>
+                                            </div>
+
+                                            {{-- Daftar File yang Dipilih (Bisa Dilihat & Dihapus) --}}
+                                            <div class="space-y-2 mt-3" x-show="files.length > 0" style="display: none;">
+                                                <template x-for="(file, index) in files" :key="index">
+                                                    <div class="flex items-center justify-between bg-white p-2 rounded-lg border border-gray-200 shadow-sm hover:border-galaxy-gold transition">
+                                                        <div class="flex items-center gap-3 overflow-hidden">
+                                                            
+                                                            {{-- Preview Thumbnail (Bisa Diklik Untuk Buka Penuh) --}}
+                                                            <a :href="file.preview" target="_blank" title="Klik untuk melihat" class="w-12 h-12 rounded bg-gray-100 overflow-hidden shrink-0 border border-gray-200 flex items-center justify-center hover:opacity-80 transition relative group/img">
+                                                                
+                                                                {{-- Ikon Mata Overlay saat di Hover --}}
+                                                                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition">
+                                                                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                                                </div>
+
+                                                                {{-- Jika Gambar --}}
+                                                                <template x-if="file.type.startsWith('image/')">
+                                                                    <img :src="file.preview" class="w-full h-full object-cover">
+                                                                </template>
+                                                                
+                                                                {{-- Jika Video --}}
+                                                                <template x-if="file.type.startsWith('video/')">
+                                                                    <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zm12.553 1.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z"></path></svg>
+                                                                </template>
+                                                            </a>
+
+                                                            {{-- Info Nama File --}}
+                                                            <div class="flex-1 min-w-0">
+                                                                <p class="text-xs font-bold text-gray-800 truncate" x-text="file.name"></p>
+                                                                <p class="text-[10px] text-gray-500" x-text="file.size + ' MB'"></p>
+                                                            </div>
+                                                        </div>
+                                                        
+                                                        {{-- Tombol Hapus (Silang Merah) --}}
+                                                        <button type="button" @click="removeFile(index)" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition shrink-0 ml-2" title="Hapus File">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <p class="text-[10px] text-gray-400 mt-2">*Format didukung: JPG, PNG, MP4. (Klik gambar di daftar untuk membuka tampilan penuh).</p>
                                         </div>
 
                                         <button type="submit" class="w-full bg-galaxy-black text-white font-bold py-4 rounded-xl hover:bg-galaxy-gold hover:text-black transition shadow-lg">
@@ -305,4 +408,58 @@
 
     </div>
 </div>
+<script>
+    function returnFileUpload() {
+        return {
+            files: [],
+            dataTransfer: new DataTransfer(),
+            
+            addFiles(event) {
+                const selectedFiles = Array.from(event.target.files);
+                
+                selectedFiles.forEach(file => {
+                    // Cek limit 5 file
+                    if (this.files.length >= 5) {
+                        alert('Maksimal hanya 5 file bukti yang diperbolehkan.');
+                        return; 
+                    }
+                    
+                    // Cek ukuran file (Maks 20MB)
+                    if (file.size > 20 * 1024 * 1024) {
+                        alert('File ' + file.name + ' terlalu besar. Maksimal 20MB.');
+                        return;
+                    }
+
+                    // Tambahkan ke UI dan Sistem internal kita
+                    this.files.push({
+                        name: file.name,
+                        size: (file.size / 1024 / 1024).toFixed(2), 
+                        type: file.type,
+                        preview: URL.createObjectURL(file), // Generate link preview ajaib
+                        fileObj: file
+                    });
+                });
+
+                this.syncFiles();
+                
+                // Kosongkan input dummy agar pembeli bisa klik tombol lagi dan pilih file yang sama
+                event.target.value = '';
+            },
+
+            removeFile(index) {
+                this.files.splice(index, 1);
+                this.syncFiles();
+            },
+
+            syncFiles() {
+                // Konversi array JS kita kembali ke wujud DataTransfer agar bisa dibaca oleh <form> saat di-submit ke Controller
+                this.dataTransfer = new DataTransfer();
+                this.files.forEach(f => this.dataTransfer.items.add(f.fileObj));
+                
+                // Tembakkan isinya ke input hidden asli
+                this.$refs.realFileInput.files = this.dataTransfer.files;
+            }
+        }
+    }
+</script>
 @endsection

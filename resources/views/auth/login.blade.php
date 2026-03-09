@@ -29,7 +29,7 @@
 
             <form method="POST" action="{{ route('login') }}" class="space-y-6">
                 @csrf
-
+                <input type="hidden" name="from" value="{{ request('from') }}">
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-400 mb-2">Email Address</label>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus 
@@ -66,7 +66,7 @@
 
                 <div class="text-center mt-6 text-sm text-gray-500">
                     Don't have an account? 
-                    <a href="{{ route('register') }}" class="text-white font-bold hover:text-galaxy-gold transition">
+                        <a href="{{ route('register', ['from' => request('from')]) }}" class="text-white font-bold hover:text-galaxy-gold transition">
                         Register here
                     </a>
                 </div>

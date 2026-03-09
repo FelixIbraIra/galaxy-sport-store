@@ -9,102 +9,110 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\ProductVariant;
 
 use App\Models\Address;
 
 
 class CheckoutController extends Controller
 {
-public function index()
+public function index(Request $request)
     {
         $user = Auth::user();
+        
+        // 1. Tangkap ID barang yang dicentang
+        $selectedItems = $request->query('selected_items');
 
-        // UBAH DARI ->firstOrFail() MENJADI ->first(), agar tidak langsung 404
-        // Cek apakah user punya keranjang
-        $cart = Cart::with('items.productVariant.product')
-                    ->where('user_id', $user->id)
-                    ->first();
-
-        // LOGIKA PENYELAMAT:
-        // Jika keranjang tidak ditemukan (null) ATAU itemnya kosong...
-        if (!$cart || $cart->items->isEmpty()) {
-            // ...Tendang balik ke halaman Home dengan pesan error
-            return redirect()->route('home');
-            // ->with('error', 'Keranjangmu masih kosong. Yuk belanja dulu!');
+        if (!$selectedItems || empty($selectedItems)) {
+            return redirect()->route('cart.index')->with('error', 'Pilih minimal satu produk untuk di-checkout.');
         }
 
-        // Ambil daftar alamat user
+        // 2. Ambil keranjang TAPI HANYA barang yang dicentang
+        $cart = Cart::with(['items' => function($query) use ($selectedItems) {
+            $query->whereIn('id', $selectedItems);
+        }, 'items.productVariant.product'])
+        ->where('user_id', $user->id)
+        ->first();
+
+        if (!$cart || $cart->items->isEmpty()) {
+            return redirect()->route('home');
+        }
+
         $addresses = $user->addresses; 
 
-        return view('front.checkout', compact('cart', 'addresses'));
+        // 3. Kirim juga data $selectedItems ke halaman checkout agar diteruskan ke proses bayar
+        return view('front.checkout', compact('cart', 'addresses', 'selectedItems'));
     }
     public function store(Request $request)
     {
-        // 1. Validasi Alamat yang dipilih
+        // 1. Validasi Alamat & Barang
         $request->validate([
             'address_id' => 'required|exists:addresses,id',
+            'selected_items' => 'required|array|min:1',
         ]);
 
         $user = Auth::user();
-        $cart = Cart::where('user_id', $user->id)->with('items.productVariant')->first();
+        $selectedItems = $request->selected_items;
+
+        // Ambil keranjang TAPI HANYA barang yang dicentang
+        $cart = Cart::where('user_id', $user->id)
+            ->with(['items' => function($q) use ($selectedItems) {
+                $q->whereIn('id', $selectedItems);
+            }, 'items.productVariant'])
+            ->first();
 
         if (!$cart || $cart->items->isEmpty()) {
-            return redirect()->route('cart.index')->with('error', 'Keranjang kosong');
+            return redirect()->route('cart.index')->with('error', 'Keranjang kosong atau barang tidak valid');
         }
 
-        // 2. Mulai Transaksi Database
         DB::beginTransaction();
 
         try {
-            // Ambil data alamat lengkap untuk snapshot
             $address     = Address::findOrFail($request->address_id);
             $fullAddress = "{$address->receiver_name} | {$address->phone} | {$address->address_detail}, Kec. {$address->district}, Kota {$address->city}, {$address->postal_code}";
 
-            // Hitung Subtotal
             $subtotal = $cart->items->sum(function($item) {
                 return $item->quantity * $item->price;
             });
 
-            // 3. Buat Data Order
+            // Buat Data Order (Persis seperti kodemu sebelumnya)
             $order = Order::create([
                 'user_id' => $user->id,
                 'address_snapshot' => $fullAddress,
-                'shipping_cost' => 0, // Nanti diupdate jika pakai API Ongkir
+                'shipping_cost' => 0, 
                 'subtotal' => $subtotal,
-                'total_amount' => $subtotal, // subtotal + shipping_cost
+                'total_amount' => $subtotal, 
                 'status' => 'pending',
             ]);
 
-            // 4. Pindahkan Item ke Order Items & Kurangi Stok
             foreach ($cart->items as $item) {
                 $variant = $item->productVariant;
 
-                // Cek stok sekali lagi (Double Check)
                 if ($variant->stock < $item->quantity) {
                     throw new \Exception("Stok {$variant->sku} tidak mencukupi.");
                 }
 
-                // Simpan ke order_items
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_variant_id' => $item->product_variant_id,
                     'weight' => $variant->weight,
                     'quantity' => $item->quantity,
-                    'price' => $item->price, // Snapshot harga dari cart
+                    'price' => $item->price, 
                 ]);
 
-                // KURANGI STOK VARIANT
                 $variant->decrement('stock', $item->quantity);
             }
 
-            // 5. Hapus Keranjang setelah berhasil jadi Order
-            $cart->delete();
+            // 👇 5. HAPUS HANYA ITEM YANG DICHECKOUT 👇
+            \App\Models\CartItem::whereIn('id', $selectedItems)->delete();
+
+            // Cek apakah keranjang sekarang benar-benar kosong? Jika ya, hapus keranjangnya.
+            if ($cart->fresh()->items->count() == 0) {
+                $cart->delete();
+            }
 
             DB::commit();
 
-            // Redirect ke halaman pembayaran atau detail order
-            return redirect()->route('orders.show', $order->id)->with('success', 'Order berhasil dibuat! Silakan lakukan pembayaran.');
+            return redirect()->route('orders.show', $order->id)->with('success', 'Order berhasil dibuat!');
 
         } catch (\Exception $e) {
             DB::rollBack();
