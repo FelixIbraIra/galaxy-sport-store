@@ -104,7 +104,13 @@
                                 <div class="relative aspect-square bg-gray-50 rounded-lg overflow-hidden mb-3">
                                      <img src="{{ asset('storage/' . $product->thumbnail) }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
                                 </div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase">{{ $product->categories->first()->name ?? 'Sport' }}</p>
+                                <div class="flex flex-wrap gap-2 mt-2">
+                                    @foreach($product->categories as $category)
+                                        <span class="px-2 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-300">
+                                            {{ $category->name }}
+                                        </span>
+                                    @endforeach
+                                </div>
                                 <h4 class="font-bold text-gray-900 text-sm md:text-base truncate">{{ $product->name }}</h4>
                                 <p class="font-bold text-galaxy-gold mt-1">Rp {{ number_format($product->base_price, 0, ',', '.') }}</p>
                             </a>

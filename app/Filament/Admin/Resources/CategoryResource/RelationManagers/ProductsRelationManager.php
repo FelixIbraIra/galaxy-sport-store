@@ -9,12 +9,22 @@ use Illuminate\Support\Str; // Helper string
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
+use Illuminate\Database\Eloquent\Model;
 
 class ProductsRelationManager extends RelationManager
 {
     protected static string $relationship = 'products';
     protected static ?string $title = 'Produk dalam Kategori Ini';
-
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        // Tabel Produk HANYA muncul jika kategori ini adalah Sub-Kategori (parent_id TIDAK kosong).
+        // Jadi saat admin klik kategori besar (Induk), tabel produk menghilang.
+        return !is_null($ownerRecord->parent_id);
+    }
     public function form(Form $form): Form
     {
         return $form
@@ -22,27 +32,35 @@ class ProductsRelationManager extends RelationManager
                 // --- BAGIAN 1: INFO DASAR PRODUK ---
                 Forms\Components\Section::make('Informasi Produk')->schema([
                     
-                    Forms\Components\TextInput::make('name')
+                    TextInput::make('name')
                         ->label('Nama Produk')
                         ->required()
                         ->live(onBlur: true) // Biar Slug otomatis terisi saat ketik nama
                         ->afterStateUpdated(fn (Set $set, ?string $state) => $set('slug', Str::slug($state))),
 
-                    Forms\Components\TextInput::make('slug')
+                    TextInput::make('slug')
                         ->label('Slug URL')
                         ->required(),
 
-                    Forms\Components\Textarea::make('description')
+                    Textarea::make('description')
                         ->label('Deskripsi')
                         ->rows(3),
 
-                    Forms\Components\TextInput::make('base_price')
+                    TextInput::make('base_price')
                         ->label('Harga Dasar')
                         ->numeric()
                         ->prefix('IDR')
                         ->required(),
+
+                    Select::make('categories')
+                        ->label('Kategori Tambahan')
+                        ->relationship('categories', 'name') // Menghubungkan ke relasi categories di Model Product
+                        ->multiple() // Memungkinkan pilih lebih dari satu
+                        ->preload()  // Memuat data kategori agar cepat saat diketik
+                        ->searchable()
+                        ->helperText('Produk ini otomatis masuk kategori saat ini. Pilih kategori lain jika ingin produk muncul di tempat lain juga (Misal: Futsal Accessories, Basketball Equipment).'),
                         
-                    Forms\Components\Toggle::make('is_active')
+                    Toggle::make('is_active')
                         ->label('Aktifkan Produk')
                         ->default(true),
                 ])->columns(2), // Bagi jadi 2 kolom biar rapi
@@ -57,12 +75,12 @@ class ProductsRelationManager extends RelationManager
                         ->schema([
                             // Baris 1: Ukuran & SKU
                             Forms\Components\Grid::make(2)->schema([
-                                Forms\Components\TextInput::make('size')
+                                TextInput::make('size')
                                     ->label('Ukuran (Size)')
                                     ->placeholder('Contoh: EU 42')
                                     ->required(),
                                 
-                                Forms\Components\TextInput::make('sku')
+                                TextInput::make('sku')
                                     ->label('Kode SKU (Unik)')
                                     ->placeholder('Contoh: NK-VAPOR-42')
                                     ->unique(ignoreRecord: true) // Cek biar gak ada SKU kembar
@@ -71,13 +89,13 @@ class ProductsRelationManager extends RelationManager
 
                             // Baris 2: Stok & Berat
                             Forms\Components\Grid::make(2)->schema([
-                                Forms\Components\TextInput::make('stock')
+                                TextInput::make('stock')
                                     ->label('Stok Awal')
                                     ->numeric()
                                     ->default(0)
                                     ->required(),
 
-                                Forms\Components\TextInput::make('weight')
+                                TextInput::make('weight')
                                     ->label('Berat (Gram)')
                                     ->helperText('1 kg = 1000 gram') // Info helper
                                     ->numeric()
@@ -137,13 +155,21 @@ class ProductsRelationManager extends RelationManager
             ->headerActions([
                 Tables\Actions\CreateAction::make()
                     ->label('Tambah Produk Baru')
-                    // Trik agar saat Create, modalnya lebar (biar muat input banyak)
-                    ->modalWidth('4xl'), 
+                    ->modalWidth('4xl')
+                    // 👇 TAMBAHKAN HOOK AFTER INI 👇
+                    ->after(function ($record, $livewire) {
+                        // Kunci kategori tempat admin berada saat ini agar tidak terhapus
+                        $record->categories()->syncWithoutDetaching([$livewire->ownerRecord->id]);
+                    }), 
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
                     ->label('Edit')
-                    ->modalWidth('4xl'),
+                    ->modalWidth('4xl')
+                    // 👇 TAMBAHKAN HOOK AFTER INI 👇
+                    ->after(function ($record, $livewire) {
+                        $record->categories()->syncWithoutDetaching([$livewire->ownerRecord->id]);
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ]);
     }

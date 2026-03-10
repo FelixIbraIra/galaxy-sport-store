@@ -131,6 +131,17 @@
             <h1 class="font-montserrat text-3xl lg:text-4xl font-extrabold text-gray-900 mb-2 leading-tight">
                 {{ $product->name }}
             </h1>
+            <div class="flex flex-wrap gap-2 mt-2 mb-2">
+                @foreach($product->categories as $category)
+                    @if($loop->first !== true)
+                        <span class="px-2 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-300">
+                            <a href="{{ route('category.detail', $category->parent ? $category->parent->slug : $category->slug) }}{{ $category->parent ? '?subcategory=' . $category->slug : '' }}">
+                                {{ $category->name }}
+                            </a>
+                        </span>
+                    @endif
+                @endforeach
+            </div>
             
             <div class="flex items-center gap-3 mb-4 text-sm font-roboto">
                 <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">
@@ -170,14 +181,14 @@
                 <div class="mb-6 font-roboto">
                     <div class="flex justify-between items-center mb-2">
                         <label class="font-bold text-sm text-gray-900">Select Size</label>
-                        <span class="text-xs text-gray-400 cursor-pointer hover:text-black">Size Guide</span>
+                        <span class="text-xs text-gray-400 cursor-pointer hover:text-black"> <a href=""> Size Guide </a></span>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         @foreach($product->variants as $variant)
                             @php $isOOS = $variant->stock <= 0; @endphp
                             <label class="relative cursor-pointer">
                                 <input type="radio" name="product_variant_id" value="{{ $variant->id }}" class="peer sr-only" {{ $isOOS ? 'disabled' : '' }} x-model="selectedVariant">
-                                <div class="w-14 h-10 flex items-center justify-center border border-gray-200 rounded-md text-sm font-bold transition-all
+                                <div class="w-16 h-10 flex items-center justify-center border border-gray-200 rounded-md text-sm font-bold transition-all
                                             {{ $isOOS ? 'bg-gray-50 text-gray-300 line-through' : 'hover:border-black peer-checked:bg-black peer-checked:text-white peer-checked:border-green-500' }}">
                                     {{ $variant->size }}
                                 </div>
