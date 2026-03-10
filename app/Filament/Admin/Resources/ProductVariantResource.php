@@ -22,6 +22,37 @@ class ProductVariantResource extends Resource
     protected static ?string $navigationLabel = 'Cek Stok';
     protected static ?string $modelLabel = 'Stok Barang';
 
+    public static function getNavigationBadge(): ?string
+    {
+        // Hitung stok kritis (<= 5)
+        $criticalStock = static::getModel()::where('stock', '<=', 5)->count();
+        
+        // Hitung stok menipis (6 sampai 10)
+        $warningStock = static::getModel()::where('stock', '>', 5)->where('stock', '<=', 10)->count();
+
+        // Logika penggabungan teks
+        if ($criticalStock > 0 && $warningStock > 0) {
+            return "{$criticalStock} Kritis | {$warningStock} Menipis";
+        } elseif ($criticalStock > 0) {
+            return "{$criticalStock} Kritis";
+        } elseif ($warningStock > 0) {
+            return "{$warningStock} Menipis";
+        }
+
+        return null; // Sembunyikan jika stok aman semua
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        $criticalStock = static::getModel()::where('stock', '<=', 5)->count();
+        
+        // Jika ada yang kritis, paksa warna merah. Jika tidak, pakai kuning.
+        if ($criticalStock > 0) {
+            return 'danger'; 
+        }
+        
+        return 'warning'; 
+    }
     public static function form(Form $form): Form
     {
         return $form
