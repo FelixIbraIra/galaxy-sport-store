@@ -23,6 +23,11 @@ class DashboardStatsOverview extends BaseWidget
 
     protected static ?int $sort = 1;
     protected static ?string $pollingInterval = null;
+    public static function canView(): bool
+    {
+        // Hanya Admin dan Stock yang melihat widget lama ini
+        return Auth::check() && in_array(Auth::user()->role, ['admin', 'stock']);
+    }
 
     protected function getStats(): array
     {
@@ -35,48 +40,48 @@ class DashboardStatsOverview extends BaseWidget
         // 2. Buat nama Cache unik agar menyesuaikan kalender
         $cacheKeySuffix = ($startDate ?? 'all') . '_' . ($endDate ?? 'all');
 
-        // KONTEN UNTUK OWNER (Optimasi Tanpa Cache Dinamis)
-        if ($user->role === 'owner') {
+        // // KONTEN UNTUK OWNER (Optimasi Tanpa Cache Dinamis)
+        // if ($user->role === 'owner') {
 
-            // Kita langsung Query ke database. SQL bawaan ini sangat cepat (hitungan milidetik).
-            // Tidak perlu dibungkus Cache::remember agar Livewire tidak nyangkut saat filter diubah.
+        //     // Kita langsung Query ke database. SQL bawaan ini sangat cepat (hitungan milidetik).
+        //     // Tidak perlu dibungkus Cache::remember agar Livewire tidak nyangkut saat filter diubah.
 
-            // 1. Hitung Omzet
-            $queryOmzet = Order::where('status', 'paid');
-            if ($startDate) $queryOmzet->whereDate('created_at', '>=', $startDate);
-            if ($endDate) $queryOmzet->whereDate('created_at', '<=', $endDate);
-            if (!$startDate && !$endDate) $queryOmzet->whereMonth('created_at', Carbon::now()->month);
-            $omzet = $queryOmzet->sum('total_amount');
+        //     // 1. Hitung Omzet
+        //     $queryOmzet = Order::where('status', 'paid');
+        //     if ($startDate) $queryOmzet->whereDate('created_at', '>=', $startDate);
+        //     if ($endDate) $queryOmzet->whereDate('created_at', '<=', $endDate);
+        //     if (!$startDate && !$endDate) $queryOmzet->whereMonth('created_at', Carbon::now()->month);
+        //     $omzet = $queryOmzet->sum('total_amount');
 
-            // 2. Hitung Transaksi
-            $queryTrx = Order::where('status', 'paid');
-            if ($startDate) $queryTrx->whereDate('created_at', '>=', $startDate);
-            if ($endDate) $queryTrx->whereDate('created_at', '<=', $endDate);
-            $transaksi = $queryTrx->count();
+        //     // 2. Hitung Transaksi
+        //     $queryTrx = Order::where('status', 'paid');
+        //     if ($startDate) $queryTrx->whereDate('created_at', '>=', $startDate);
+        //     if ($endDate) $queryTrx->whereDate('created_at', '<=', $endDate);
+        //     $transaksi = $queryTrx->count();
 
-            // 3. Hitung Customer
-            $queryCust = User::where('role', 'buyer');
-            if ($startDate) $queryCust->whereDate('created_at', '>=', $startDate);
-            if ($endDate) $queryCust->whereDate('created_at', '<=', $endDate);
-            $customer = $queryCust->count();
+        //     // 3. Hitung Customer
+        //     $queryCust = User::where('role', 'buyer');
+        //     if ($startDate) $queryCust->whereDate('created_at', '>=', $startDate);
+        //     if ($endDate) $queryCust->whereDate('created_at', '<=', $endDate);
+        //     $customer = $queryCust->count();
 
-            return [
-                Stat::make('Total Omzet (Bulan Ini)', 'Rp ' . number_format($omzet, 0, ',', '.'))
-                    ->description($startDate || $endDate ? 'Pendapatan (Difilter)' : 'Pemasukan Real-time')
-                    ->descriptionIcon('heroicon-m-banknotes')
-                    ->color('success')
-                    ->chart([7, 10, 15, 30, 10, 25, 40]),
+        //     return [
+        //         Stat::make('Total Omzet (Bulan Ini)', 'Rp ' . number_format($omzet, 0, ',', '.'))
+        //             ->description($startDate || $endDate ? 'Pendapatan (Difilter)' : 'Pemasukan Real-time')
+        //             ->descriptionIcon('heroicon-m-banknotes')
+        //             ->color('success')
+        //             ->chart([7, 10, 15, 30, 10, 25, 40]),
 
-                Stat::make('Total Transaksi', $transaksi)
-                    ->description('Order berhasil dibayar')
-                    ->descriptionIcon('heroicon-m-shopping-bag')
-                    ->color('primary'),
+        //         Stat::make('Total Transaksi', $transaksi)
+        //             ->description('Order berhasil dibayar')
+        //             ->descriptionIcon('heroicon-m-shopping-bag')
+        //             ->color('primary'),
 
-                Stat::make('Total Customer', $customer)
-                    ->description('Pelanggan terdaftar')
-                    ->color('info'),
-            ];
-        }
+        //         Stat::make('Total Customer', $customer)
+        //             ->description('Pelanggan terdaftar')
+        //             ->color('info'),
+        //     ];
+        // }
 
         // ==========================================
         // KONTEN UNTUK STOCK

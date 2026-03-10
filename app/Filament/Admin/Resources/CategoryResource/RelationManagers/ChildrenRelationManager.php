@@ -7,7 +7,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Actions\CreateAction;
 use Filament\Tables\Actions\EditAction;
@@ -21,6 +20,13 @@ class ChildrenRelationManager extends RelationManager
 
     protected static ?string $title = 'Sub Kategori (Folder Anak)';
 
+    public static function canViewForRecord(\Illuminate\Database\Eloquent\Model $ownerRecord, string $pageClass): bool
+    {
+        
+        // Tabel Sub-Kategori HANYA muncul jika kategori ini adalah Kategori Utama (parent_id KOSONG).
+        // Jadi saat admin sudah masuk ke sub-kategori, menu tambah sub-kategori lagi tidak akan muncul.
+        return is_null($ownerRecord->parent_id);
+    }
     public function form(Form $form): Form
     {
         return $form

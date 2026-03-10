@@ -11,6 +11,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\Auth;
 
 class OrderReturnResource extends Resource
 {
@@ -166,4 +167,10 @@ class OrderReturnResource extends Resource
     }
     
     public static function canCreate(): bool { return false; }
+
+    public static function canViewAny(): bool
+    {
+        // Hanya user dengan role 'admin' yang bisa melihat dan mengakses menu ini
+        return Auth::check() && Auth::user()->role === 'admin';
+    }
 }
