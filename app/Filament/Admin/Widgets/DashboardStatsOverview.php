@@ -38,49 +38,6 @@ class DashboardStatsOverview extends BaseWidget
         // 2. Buat nama Cache unik agar menyesuaikan kalender
         $cacheKeySuffix = ($startDate ?? 'all') . '_' . ($endDate ?? 'all');
 
-        // // KONTEN UNTUK OWNER (Optimasi Tanpa Cache Dinamis)
-        // if ($user->role === 'owner') {
-
-        //     // Kita langsung Query ke database. SQL bawaan ini sangat cepat (hitungan milidetik).
-        //     // Tidak perlu dibungkus Cache::remember agar Livewire tidak nyangkut saat filter diubah.
-
-        //     // 1. Hitung Omzet
-        //     $queryOmzet = Order::where('status', 'paid');
-        //     if ($startDate) $queryOmzet->whereDate('created_at', '>=', $startDate);
-        //     if ($endDate) $queryOmzet->whereDate('created_at', '<=', $endDate);
-        //     if (!$startDate && !$endDate) $queryOmzet->whereMonth('created_at', Carbon::now()->month);
-        //     $omzet = $queryOmzet->sum('total_amount');
-
-        //     // 2. Hitung Transaksi
-        //     $queryTrx = Order::where('status', 'paid');
-        //     if ($startDate) $queryTrx->whereDate('created_at', '>=', $startDate);
-        //     if ($endDate) $queryTrx->whereDate('created_at', '<=', $endDate);
-        //     $transaksi = $queryTrx->count();
-
-        //     // 3. Hitung Customer
-        //     $queryCust = User::where('role', 'buyer');
-        //     if ($startDate) $queryCust->whereDate('created_at', '>=', $startDate);
-        //     if ($endDate) $queryCust->whereDate('created_at', '<=', $endDate);
-        //     $customer = $queryCust->count();
-
-        //     return [
-        //         Stat::make('Total Omzet (Bulan Ini)', 'Rp ' . number_format($omzet, 0, ',', '.'))
-        //             ->description($startDate || $endDate ? 'Pendapatan (Difilter)' : 'Pemasukan Real-time')
-        //             ->descriptionIcon('heroicon-m-banknotes')
-        //             ->color('success')
-        //             ->chart([7, 10, 15, 30, 10, 25, 40]),
-
-        //         Stat::make('Total Transaksi', $transaksi)
-        //             ->description('Order berhasil dibayar')
-        //             ->descriptionIcon('heroicon-m-shopping-bag')
-        //             ->color('primary'),
-
-        //         Stat::make('Total Customer', $customer)
-        //             ->description('Pelanggan terdaftar')
-        //             ->color('info'),
-        //     ];
-        // }
-
         // ==========================================
         // KONTEN UNTUK STOCK
         // ==========================================
@@ -91,11 +48,16 @@ class DashboardStatsOverview extends BaseWidget
                     ->descriptionIcon('heroicon-m-cube')
                     ->url(CategoryResource::getUrl('index')),
 
-                Stat::make('Stok Menipis (<5)', ProductVariant::where('stock', '<=', 5)->count())
+                Stat::make('Stok kritis (<5)', ProductVariant::where('stock', '<=', 5)->count())
                     ->description('Segera restock!')
                     ->descriptionIcon('heroicon-m-exclamation-triangle')
                     ->color('danger')
                     ->url(ProductVariantResource::getUrl('index', ['filters' => '{"stock":["<=5"]}'])),
+                Stat::make('Stok menipis (<10)', ProductVariant::where('stock', '<=', 10)->count())
+                    ->description('Segera restock!')
+                    ->descriptionIcon('heroicon-m-exclamation-triangle')
+                    ->color('danger')
+                    ->url(ProductVariantResource::getUrl('index', ['filters' => '{"stock":["<=10"]}'])),
 
                 Stat::make('Produk Baru', function() use ($startDate, $endDate) {
                     $query = Product::query();
@@ -128,31 +90,31 @@ class DashboardStatsOverview extends BaseWidget
                     ->description('Menunggu pembayaran')
                     ->descriptionIcon('heroicon-m-clock')
                     ->color('warning')
-                    ->url(OrderResource::getUrl('index')), 
+                    ->url(OrderResource::getUrl('index') . '?tableFilters[status][value]=pending'),
 
                 Stat::make('Siap Dikirim (Paid)', $filterOrderQuery('paid'))
                     ->description('Segera proses!')
                     ->descriptionIcon('heroicon-m-truck')
                     ->color('danger')
-                    ->url(OrderResource::getUrl('index')),
+                    ->url(OrderResource::getUrl('index') . '?tableFilters[status][value]=paid'),
 
                 Stat::make('Pesanan Sukses (Completed)', $filterOrderQuery('completed'))
                     ->description('Telah diterima pelanggan')
                     ->descriptionIcon('heroicon-m-truck')
                     ->color('success')
-                    ->url(OrderResource::getUrl('index')),
-                
+                    ->url(OrderResource::getUrl('index') . '?tableFilters[status][value]=completed'),
+
                 Stat::make('Sedang Dikirim', $filterOrderQuery('on_delivery'))
                     ->description('Dalam perjalanan ke pelanggan')
                     ->descriptionIcon('heroicon-m-map')
                     ->color('success')
-                    ->url(OrderResource::getUrl('index')),
-                
+                    ->url(OrderResource::getUrl('index') . '?tableFilters[status][value]=on_delivery'),
+
                 Stat::make('Batal / Expired', $filterOrderQuery('cancelled'))
                     ->description('Order dibatalkan')
                     ->descriptionIcon('heroicon-m-x-circle')
                     ->color('gray')
-                    ->url(OrderResource::getUrl('index')),
+                    ->url(OrderResource::getUrl('index') . '?tableFilters[status][value]=cancelled'),
             ];
         }
 

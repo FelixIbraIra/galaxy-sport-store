@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Shipment;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Drivers\Gd\Driver;
 
 class CourierController extends Controller
 {
@@ -43,25 +47,40 @@ class CourierController extends Controller
     // 2. Proses Konfirmasi Selesai
     public function completeDelivery(Request $request, Shipment $shipment)
     {
-        // Pastikan kurir hanya bisa menyelesaikan tugasnya sendiri
         if ($shipment->courier_id !== Auth::id()) abort(403);
 
         $request->validate([
-            'proof_of_delivery' => 'required|image|mimes:jpeg,png,jpg|max:10120', // Maks 5MB
+            'proof_of_delivery' => 'required|image|mimes:jpeg,png,jpg|max:10120',
             'delivery_notes'    => 'required|string|min:5',
         ]);
 
-        // Simpan Foto Bukti
-        $proofPath = $request->file('proof_of_delivery')->store('proofs', 'public');
+        // LOGIKA KOMPRESI GAMBAR (Pengganti store biasa)
+        $file = $request->file('proof_of_delivery');
+        $filename = 'proofs/' . Str::random(40) . '.webp'; // Paksa jadi WebP agar ringan
+        
+        // 1. Inisialisasi Image Manager
+        $manager = new ImageManager(new Driver());
+        
+        // 2. Baca file aslinya
+        $image = $manager->read($file->getRealPath());
+        
+        // 3. Perkecil ukuran (Maksimal lebar 800px, proporsional)
+        $image->scale(width: 800);
+        
+        // 4. Ubah ke wujud WebP dengan kualitas 75%
+        $encodedImage = $image->toWebp(75);
+        
+        // 5. Simpan ke Storage
+        Storage::disk('public')->put($filename, $encodedImage->toString());
+        $proofPath = $filename;
 
-        // Update Shipment (Jam sampai, foto, dan catatan)
+        // Update Shipment
         $shipment->update([
             'proof_of_delivery' => $proofPath,
             'delivery_notes'    => $request->delivery_notes,
             'delivered_at'      => now(),
         ]);
 
-        // UBAH STATUS ORDER MENJADI COMPLETED
         $shipment->order->update([
             'status' => 'completed'
         ]);

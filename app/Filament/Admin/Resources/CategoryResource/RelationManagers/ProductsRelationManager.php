@@ -118,6 +118,8 @@ class ProductsRelationManager extends RelationManager
                                 ->label('Upload Gambar')
                                 ->image() // Hanya boleh file gambar
                                 ->directory('products') // Simpan di folder storage/app/public/products
+                                ->imageResizeTargetWidth('1000') // Maksimal lebar 1000px
+                                ->imageResizeTargetHeight('1000') // Maksimal tinggi 1000px
                                 ->required(),
                         ])
                         ->grid(3) // Tampilan berjejer 3 ke samping

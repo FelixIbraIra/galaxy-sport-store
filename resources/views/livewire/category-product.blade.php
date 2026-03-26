@@ -179,10 +179,19 @@
             </div>
         </div>
 
-        {{-- 5. LIST PRODUK (TETAP SAMA SEPERTI YANG KAMU SUKA) --}}
+       {{-- 5. LIST PRODUK (TETAP SAMA SEPERTI YANG KAMU SUKA) --}}
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
             @forelse($products as $product)
-                <a href="{{ route('product.detail', $product->slug) }}" class="bg-white border border-gray-100 rounded-xl p-3 hover:shadow-lg transition">
+                
+                {{-- 👇 LOGIKA SAKTI: Tentukan slug kategori apa yang harus dikirim --}}
+                @php
+                    // Jika user sedang klik filter sub-kategori (misal: basketball-equipment), kirim slug itu.
+                    // Jika tidak, kirim slug kategori utama (misal: basketball).
+                    $contextSlug = $activeChildId ? $children->find($activeChildId)->slug : $category->slug;
+                @endphp
+
+                {{-- 👇 UBAH TAG <a> INI (Masukkan ke dalam array) --}}
+                <a href="{{ route('product.detail', ['slug' => $product->slug, 'category' => $contextSlug]) }}" class="bg-white border border-gray-100 rounded-xl p-3 hover:shadow-lg transition group">
                     <div class=" bg-white aspect-square mb-3 rounded-xl overflow-hidden">
                         <img src="{{ asset('storage/' . $product->thumbnail) }}" 
                              alt="{{ $product->name }}" 

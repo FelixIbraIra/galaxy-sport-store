@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
-  // 1. Menampilkan Halaman Depan / Semua Produk (dan Hasil Pencarian)
+    // 1. Menampilkan Halaman Depan / Semua Produk (dan Hasil Pencarian)
     public function index(Request $request)
     {
         // Tangkap semua parameter dari URL
@@ -20,7 +20,7 @@ class CatalogController extends Controller
 
         // Jika ada SALAH SATU dari parameter ini, arahkan ke halaman hasil pencarian
         if ($request->filled('search') || $request->filled('category') || $request->filled('sort')) {
-            
+
             $query = Product::with('categories')->where('is_active', true);
 
             // 1. Filter Pencarian Teks
@@ -33,7 +33,7 @@ class CatalogController extends Controller
                 $cat = Category::where('slug', $categoryFilter)->first();
                 if ($cat) {
                     $categoryIds = $cat->children()->pluck('id')->merge([$cat->id]);
-                    $query->whereHas('categories', function($q) use ($categoryIds) {
+                    $query->whereHas('categories', function ($q) use ($categoryIds) {
                         $q->whereIn('categories.id', $categoryIds);
                     });
                 }
@@ -59,12 +59,12 @@ class CatalogController extends Controller
                 $categoryIds = $cat->children->pluck('id')->merge([$cat->id]);
 
                 // Hitung jumlah produk yang terhubung ke ID tersebut
-                $cat->products_count = Product::whereHas('categories', function($q) use ($categoryIds) {
-                        $q->whereIn('categories.id', $categoryIds);
-                    })
+                $cat->products_count = Product::whereHas('categories', function ($q) use ($categoryIds) {
+                    $q->whereIn('categories.id', $categoryIds);
+                })
                     ->where('is_active', true)
                     // Jika ada pencarian, tambahkan filter namanya
-                    ->when($search, function($q) use ($search) {
+                    ->when($search, function ($q) use ($search) {
                         $q->where('name', 'like', '%' . $search . '%');
                     })
                     ->count();
@@ -93,43 +93,67 @@ class CatalogController extends Controller
         // LOGIKA HIERARKI:
         // Jika user klik "Football" (Parent), kita harus tampilkan produk
         // dari "Football" DAN anak-anaknya (Shoes, Jersey, dll).
-        
+
         // Ambil ID kategori ini dan ID semua anaknya
         $categoryIds = $category->children()->pluck('id')->merge([$category->id]);
 
-        $products = Product::whereHas('categories', function($q) use ($categoryIds) {
+        $products = Product::whereHas('categories', function ($q) use ($categoryIds) {
             $q->whereIn('categories.id', $categoryIds);
         })
-        ->where('is_active', true)
-        ->simplePaginate(12);
+            ->where('is_active', true)
+            ->simplePaginate(12);
 
         return view('front.category', compact('category', 'products'));
     }
 
     // 3. Menampilkan Detail Produk
-    public function product($slug)
+    public function product(Request $request, $slug)
     {
-        // Tambahkan 'categories' di eager loading agar pengambilan ID kategori untuk Related Products tidak memicu query tambahan
         $product = Product::with([
-            'categories', 
-            'variants' => function($q) {
+            'categories',
+            'variants' => function ($q) {
                 $q->where('stock', '>', 0);
             }
         ])
-        ->where('slug', $slug)
-        ->where('is_active', true)
-        ->firstOrFail();
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->firstOrFail();
 
-        // Related Products: Tambahkan with('categories') juga agar performa tetap terjaga di view
-        $relatedProducts = Product::with('categories')
-            ->whereHas('categories', function($q) use ($product) {
-                $q->whereIn('categories.id', $product->categories->pluck('id'));
-            })
-            ->where('id', '!=', $product->id)
-            ->where('is_active', true) // Pastikan hanya produk aktif yang muncul di related
-            ->take(4)
-            ->get();
+        // LOGIKA KONTEKS KATEGORI (Mencegah Bug Breadcrumb)
+        // Tangkap nama kategori dari URL (jika ada)
+        // LOGIKA KONTEKS KATEGORI (Mencegah Bug Breadcrumb)
+        $categorySlug = $request->query('category');
+        $currentCategory = null;
 
-        return view('front.product_detail', compact('product', 'relatedProducts'));
+        // 1. Jika ada jejak dari URL, cari kategori yang cocok dengan produk ini
+        if ($categorySlug && $product->categories->isNotEmpty()) {
+            $currentCategory = $product->categories->firstWhere('slug', $categorySlug);
+        }
+
+        // 2. Fallback: Jika user masuk dari Home/Google, ambil kategori pertama milik produk ini (jika ada)
+        if (!$currentCategory && $product->categories->isNotEmpty()) {
+            $currentCategory = $product->categories->first();
+        }
+
+        // 3. Related Products: Filter berdasarkan kategori (jika produk ini punya kategori)
+        if ($currentCategory) {
+            $relatedProducts = Product::with('categories')
+                ->whereHas('categories', function($q) use ($currentCategory) {
+                    $q->where('categories.id', $currentCategory->id);
+                })
+                ->where('id', '!=', $product->id)
+                ->where('is_active', true)
+                ->take(4)
+                ->get();
+        } else {
+            // Jika produk anehnya tidak punya kategori sama sekali, tampilkan produk acak
+            $relatedProducts = Product::where('id', '!=', $product->id)
+                ->where('is_active', true)
+                ->inRandomOrder()
+                ->take(4)
+                ->get();
+        }
+
+        return view('front.product_detail', compact('product', 'relatedProducts', 'currentCategory'));
     }
 }

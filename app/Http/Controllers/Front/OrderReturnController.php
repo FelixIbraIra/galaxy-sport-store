@@ -8,6 +8,10 @@ use App\Models\OrderReturn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Drivers\Gd\Driver;
 
 class OrderReturnController extends Controller
 {
@@ -56,12 +60,30 @@ class OrderReturnController extends Controller
             }
         }
 
-        // 6. Proses Upload Multi-File
+        // 6. Proses Upload Multi-File (DENGAN KOMPRESI)
         $proofPaths = [];
         if ($request->hasFile('proof_files')) {
+            $manager = new ImageManager(new Driver()); // Inisialisasi sihir kompresi
+
             foreach ($request->file('proof_files') as $file) {
-                // Simpan setiap file dan masukkan path-nya ke dalam array
-                $proofPaths[] = $file->store('returns', 'public');
+                // Cek apakah file ini GAMBAR atau VIDEO
+                $mimeType = $file->getMimeType();
+                
+                if (str_starts_with($mimeType, 'image/')) {
+                    // JIKA GAMBAR: Lakukan Kompresi ke WebP
+                    $filename = 'returns/' . Str::random(40) . '.webp';
+                    
+                    $image = $manager->read($file->getRealPath());
+                    $image->scale(width: 1000); // Retur butuh sedikit lebih tajam (1000px)
+                    $encodedImage = $image->toWebp(80); // Kualitas 80%
+                    
+                    Storage::disk('public')->put($filename, $encodedImage->toString());
+                    $proofPaths[] = $filename;
+                } else {
+                    // JIKA VIDEO (atau format lain yang bukan gambar): Simpan Biasa (tanpa kompresi)
+                    // Video biasanya butuh tools seperti FFMPEG untuk dikompres, kita lewati dulu
+                    $proofPaths[] = $file->store('returns', 'public');
+                }
             }
         }
 
@@ -70,7 +92,7 @@ class OrderReturnController extends Controller
             'order_id' => $order->id,
             'user_id' => Auth::id(),
             'reason' => $request->reason,
-            'proof_file' => $proofPaths, // Otomatis menjadi JSON/Array karena $casts di Model
+            'proof_file' => $proofPaths, 
             'status' => 'pending',
         ]);
 

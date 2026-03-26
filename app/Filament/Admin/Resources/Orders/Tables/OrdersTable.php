@@ -64,7 +64,7 @@ class OrdersTable
                     ->options([
                         'pending' => 'Pending (Belum Bayar)',
                         'paid' => 'Paid (Siap Kirim)',
-                        'shipped' => 'Shipped (Sedang Jalan)',
+                        'on_delivery' => 'Shipped (Sedang Dikirim)',
                         'cancelled' => 'Dibatalkan',
                     ])
                     ->label('Filter Status'),

@@ -13,7 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form; 
 use Filament\Forms\Get;
 use Illuminate\Support\Str;
-
+use Illuminate\Support\HtmlString;
 class OrderForm
 {
     // Method ini harus menerima Form $form
@@ -99,7 +99,24 @@ class OrderForm
                             ->schema([
                                 Placeholder::make('created_at')
                                     ->label('Tanggal Order')
-                                    ->content(fn ($record) => $record?->created_at?->format('d M Y, H:i')),
+                                    ->content(fn ($record) => $record?->created_at?->format('d M Y, H:i')),  
+
+                                Placeholder::make('order_items')
+                                    ->label('Daftar Produk Dibeli')
+                                    ->content(function ($record) {
+                                        if (!$record || !$record->items) return '-';
+                                        
+                                        $html = '<ul class="list-disc pl-4 space-y-2 text-sm">';
+                                        foreach ($record->items as $item) {
+                                            $name = $item->product_name ?? $item->productVariant?->product?->name ?? 'Produk';
+                                            $size = $item->productVariant?->size ?? '-';
+                                            $qty = $item->quantity;
+                                            $html .= "<li><strong>{$name}</strong> <br> <span class='text-gray-500'>Size: {$size} | Qty: {$qty} pcs</span></li>";
+                                        }
+                                        $html .= '</ul>';
+                                        
+                                        return new HtmlString($html);
+                                    }),
 
                                 Placeholder::make('total_amount')
                                     ->label('Total Tagihan')

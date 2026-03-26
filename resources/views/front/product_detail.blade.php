@@ -50,9 +50,9 @@
         </a> 
         <span class="text-gray-300">/</span>
 
-        @php
+        {{-- @php
             $currentCategory = $product->categories->first();
-        @endphp
+        @endphp --}}
 
         @if($currentCategory)
             {{-- A. JIKA PUNYA INDUK (Parent) --}}
@@ -131,9 +131,12 @@
             <h1 class="font-montserrat text-3xl lg:text-4xl font-extrabold text-gray-900 mb-2 leading-tight">
                 {{ $product->name }}
             </h1>
+            
+            {{-- Tag Kategori Lainnya (Tampilkan selain kategori yang sedang aktif) --}}
             <div class="flex flex-wrap gap-2 mt-2 mb-2">
                 @foreach($product->categories as $category)
-                    @if($loop->first !== true)
+                    {{-- 👇 LOGIKA BARU: Jangan tampilkan kategori yang sedang aktif di URL agar tidak dobel --}}
+                    @if($currentCategory && $category->id !== $currentCategory->id)
                         <span class="px-2 py-1 text-xs font-semibold text-blue-800 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-300">
                             <a href="{{ route('category.detail', $category->parent ? $category->parent->slug : $category->slug) }}{{ $category->parent ? '?subcategory=' . $category->slug : '' }}">
                                 {{ $category->name }}
@@ -144,8 +147,9 @@
             </div>
             
             <div class="flex items-center gap-3 mb-4 text-sm font-roboto">
+                {{-- 👇 LOGIKA BARU: Gunakan $currentCategory agar konsisten dengan Breadcrumb --}}
                 <span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">
-                    {{ $product->categories->first()->name ?? 'Sport' }}
+                    {{ $currentCategory ? $currentCategory->name : 'Sport' }}
                 </span>
                 @if($product->variants->sum('stock') > 0)
                     <template x-if="currentStock > 5">
@@ -231,8 +235,8 @@
     <h3 class="font-montserrat font-bold text-xl mb-4">You Might Also Like</h3>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         @foreach($relatedProducts as $related)
-            <a href="{{ route('product.detail', $related->slug) }}" class="group block bg-white border border-gray-100 rounded-xl p-3 hover:shadow-md transition ">
-                <div class="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-3">
+                <a href="{{ route('product.detail', ['slug' => $related->slug, 'category' => $currentCategory->slug]) }}" class="group block bg-white border border-gray-100 rounded-xl p-3 hover:shadow-md transition">   
+                 <div class="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-3">
                     <img src="{{ asset('storage/' . $related->thumbnail) }}" class="w-full h-full object-cover group-hover:scale-105 transition">
                 </div>
                 <h4 class="font-roboto font-bold text-sm text-center truncate text-gray-900 md:text-center">{{ $related->name }}</h4>

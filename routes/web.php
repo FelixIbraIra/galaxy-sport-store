@@ -10,6 +10,7 @@ use App\Http\Controllers\Front\CatalogController;
 use App\Http\Controllers\Front\CartController;
 use App\Http\Controllers\Front\CourierController;
 use App\Http\Controllers\Front\OrderReturnController;
+use App\Http\Controllers\Admin\OwnerReportController;
 use App\Http\Middleware\RoleBuyer; // <-- Import Middleware Baru Kita
 
 // 1. ZONA KHUSUS INTERNAL (Kurir & Admin)
@@ -20,6 +21,10 @@ Route::middleware('auth')->group(function () {
     
     // Portal Admin Cetak Invoice
     Route::get('/admin/orders/{order}/print', [InvoiceController::class, 'download'])->name('admin.invoices.print');
+
+    Route::get('/owner/report/pdf', [OwnerReportController::class, 'downloadPdf'])
+    ->name('owner.report.pdf')
+    ->middleware('auth');
 });
 
 

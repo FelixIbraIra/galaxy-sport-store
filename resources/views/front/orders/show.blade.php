@@ -157,60 +157,86 @@
                     </div>
                 </div>
                 @endif
-                {{-- ==========================================
+               {{-- ==========================================
                      LOGIKA FITUR PENGAJUAN RETUR (3 HARI)
                      ========================================== --}}
                 @if($order->status == 'completed' && $order->shipment && $order->shipment->delivered_at)
-                    @php
-                        // Hitung selisih hari dari waktu barang diterima
-                        $deliveredDate = \Carbon\Carbon::parse($order->shipment->delivered_at);
-                        $daysPassed = now()->diffInDays($deliveredDate);
-                        $isEligibleForReturn = $daysPassed <= 3;
-                        $hasReturn = $order->orderReturn; // Cek apakah sudah ada data retur
-                    @endphp
-
-                    <div class="mt-6 border-t border-gray-100 pt-6" x-data="{ openReturnModal: false }">
+                    
+                    {{-- PELINDUNG UTAMA: CEK APAKAH INI PESANAN KLONINGAN (Rp 0) --}}
+                    @if($order->total_amount == 0)
                         
-                        @if($hasReturn)
-                            {{-- TAMPILAN JIKA SUDAH MENGAJUKAN RETUR --}}
-                            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
-                                <p class="text-xs text-gray-500 mb-2 uppercase tracking-wide font-bold">Return Status</p>
-                                
-                                @if($hasReturn->status == 'pending')
-                                    <span class="inline-block bg-yellow-100 text-yellow-700 font-bold px-3 py-1.5 rounded-full text-xs border border-yellow-200">
-                                        ⏳ Waiting for Approval
-                                    </span>
-                                @elseif($hasReturn->status == 'approved')
-                                    <span class="inline-block bg-green-100 text-green-700 font-bold px-3 py-1.5 rounded-full text-xs border border-green-200">
-                                        ✅ Retur Approved
-                                    </span>
-                                @elseif($hasReturn->status == 'rejected')
-                                    <span class="inline-block bg-red-100 text-red-700 font-bold px-3 py-1.5 rounded-full text-xs border border-red-200">
-                                        ❌ Retur Cancelled
-                                    </span>
-                                    @if($hasReturn->admin_notes)
-                                        <div class="mt-3 bg-white p-3 rounded-lg border border-red-100">
-                                            <p class="text-xs text-gray-500 mb-1">Catatan Admin:</p>
-                                            <p class="text-xs text-red-600 italic">"{{ $hasReturn->admin_notes }}"</p>
-                                        </div>
-                                    @endif
-                                @endif
-                            </div>
+                        <div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-5 text-center shadow-sm">
+                            <p class="text-sm text-blue-700 font-bold uppercase tracking-wide">📦 Pesanan Pengganti</p>
+                            <p class="text-xs text-blue-600 mt-2">Ini adalah barang pengganti dari proses retur sebelumnya. Barang pengganti bersifat final dan tidak dapat diretur kembali.</p>
+                        </div>
 
-                        @elseif($isEligibleForReturn)
-                            {{-- TAMPILAN JIKA MASIH DALAM MASA GARANSI 3 HARI --}}
-                            <button @click="openReturnModal = true" type="button" class="w-full bg-white border-2 border-galaxy-black text-galaxy-black font-bold py-3 rounded-xl hover:bg-galaxy-black hover:text-white transition duration-300">
-                                AJUKAN RETUR
-                            </button>
-                            <p class="text-[10px] text-center text-gray-400 mt-2 font-medium">Batas waktu retur: <span class="text-galaxy-black">{{floor( 3 - $daysPassed) }} hari lagi</span></p>
+                    @else
+                        {{-- JIKA PESANAN NORMAL (BUKAN RP 0), JALANKAN LOGIKA RETUR --}}
+                        @php
+                            // 1. Ambil waktu barang diterima
+                            $deliveredDate = \Carbon\Carbon::parse($order->shipment->delivered_at);
+                            // 2. Tentukan waktu kadaluarsa/deadline (Delivered + 3 Hari)
+                            $deadline = $deliveredDate->copy()->addDays(3);
+                            // 3. Cek validitas: Apakah sekarang belum lewat batas? (Dan pastikan delivered bukan di masa depan/nge-bug)
+                            $isEligibleForReturn = now()->lessThanOrEqualTo($deadline) && $deliveredDate->lessThanOrEqualTo(now());
+                            // 4. Hitung sisa hari secara absolut dari ujung ke ujung hari (startOfDay)
+                            // Parameter 'false' agar menghasilkan minus jika sudah kadaluarsa (tidak rancu)
+                            $daysLeft = (int) now()->startOfDay()->diffInDays($deadline->startOfDay(), false);
+                            $hasReturn = $order->orderReturn; // Cek apakah sudah ada data retur
+                        @endphp
+
+                        <div class="mt-6 border-t border-gray-100 pt-6" x-data="{ openReturnModal: false }">
+                            
+                            @if($hasReturn)
+                                {{-- TAMPILAN JIKA SUDAH MENGAJUKAN RETUR --}}
+                                <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                                    <p class="text-xs text-gray-500 mb-2 uppercase tracking-wide font-bold">Return Status</p>
+                                    
+                                    @if($hasReturn->status == 'pending')
+                                        <span class="inline-block bg-yellow-100 text-yellow-700 font-bold px-3 py-1.5 rounded-full text-xs border border-yellow-200">
+                                            ⏳ Waiting for Approval
+                                        </span>
+                                    @elseif($hasReturn->status == 'approved')
+                                        <span class="inline-block bg-green-100 text-green-700 font-bold px-3 py-1.5 rounded-full text-xs border border-green-200">
+                                            ✅ Retur Approved
+                                        </span>
+                                    @elseif($hasReturn->status == 'rejected')
+                                        <span class="inline-block bg-red-100 text-red-700 font-bold px-3 py-1.5 rounded-full text-xs border border-red-200">
+                                            ❌ Retur Cancelled
+                                        </span>
+                                        @if($hasReturn->admin_notes)
+                                            <div class="mt-3 bg-white p-3 rounded-lg border border-red-100">
+                                                <p class="text-xs text-gray-500 mb-1">Catatan Admin:</p>
+                                                <p class="text-xs text-red-600 italic">"{{ $hasReturn->admin_notes }}"</p>
+                                            </div>
+                                        @endif
+                                    @endif
+                                </div>
+
+                            @elseif($isEligibleForReturn)
+                                {{-- TAMPILAN JIKA MASIH DALAM MASA GARANSI 3 HARI --}}
+                                <button @click="openReturnModal = true" type="button" class="w-full bg-white border-2 border-galaxy-black text-galaxy-black font-bold py-3 rounded-xl hover:bg-galaxy-black hover:text-white transition duration-300">
+                                    AJUKAN RETUR
+                                </button>
+                                
+                                {{-- 👇 UBAH BARIS TEKS SISA HARI INI 👇 --}}
+                                <p class="text-[10px] text-center text-gray-400 mt-2 font-medium">Batas waktu retur: 
+                                    <span class="text-galaxy-black font-bold">
+                                        @if($daysLeft == 0)
+                                            Hari terakhir! (Kadaluarsa besok)
+                                        @else
+                                            {{ $daysLeft }} hari lagi
+                                        @endif
+                                    </span>
+                                </p>
 
                             {{-- MODAL POP-UP FORM RETUR --}}
-                            <div x-show="openReturnModal" style="display: none;" class="fixed inset-0 z-9999 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+                            <div x-show="openReturnModal" style="display: none;" class="fixed inset-0 z-9999 flex items-center justify-center bg-black/60 backdrop-blur-sm px-2 mt-20">
                                 <div @click.away="openReturnModal = false" 
                                      x-transition:enter="transition ease-out duration-300"
                                      x-transition:enter-start="opacity-0 translate-y-8"
                                      x-transition:enter-end="opacity-100 translate-y-0"
-                                     class="bg-white w-full max-w-md p-6 rounded-[30px] shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar text-left">
+                                     class="bg-white w-full max-w-md p-6 rounded-[30px] shadow-2xl relative max-h-[80vh] overflow-y-auto custom-scrollbar text-left">
                                     
                                     <div class="flex justify-between items-center mb-5 border-b border-gray-100 pb-3">
                                         <h2 class="font-bold text-lg text-galaxy-black">Pengajuan Retur</h2>
@@ -346,14 +372,15 @@
                                     </form>
                                 </div>
                             </div>
-
-                        @else
-                            {{-- TAMPILAN JIKA LEWAT 3 HARI --}}
-                            <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
-                                <p class="text-xs text-gray-500 font-medium">Masa garansi retur (3 hari) telah habis.</p>
-                            </div>
-                        @endif
-                    </div>
+                                
+                            @else
+                                {{-- TAMPILAN JIKA LEWAT 3 HARI --}}
+                                <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                                    <p class="text-xs text-gray-500 font-medium">Masa garansi retur (3 hari) telah habis.</p>
+                                </div>
+                            @endif
+                        </div>
+                    @endif {{-- END IF TOTAL AMOUNT > 0 --}}
                 @endif
 
                 {{-- LOGIKA TOMBOL BAYAR --}}
