@@ -16,7 +16,7 @@ use Filament\Models\Contracts\HasAvatar;
 use Illuminate\Support\Facades\Storage;
 
 
-class User extends Authenticatable implements HasAvatar
+class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -57,11 +57,11 @@ class User extends Authenticatable implements HasAvatar
         ];
     }
     // --- LOGIKA SATPAM FILAMENT ---
+    // Cek Role user saat ini
+    // Jika role-nya 'admin', 'owner', atau 'stock', BOLEH masuk (return true)
+    // Jika role-nya 'buyer', DILARANG masuk (return false)
     public function canAccessPanel(Panel $panel): bool
     {
-        // Cek Role user saat ini
-        // Jika role-nya 'admin', 'owner', atau 'stock', BOLEH masuk (return true)
-        // Jika role-nya 'buyer', DILARANG masuk (return false)
         
         return in_array($this->role, ['admin', 'owner', 'stock']);
     }
